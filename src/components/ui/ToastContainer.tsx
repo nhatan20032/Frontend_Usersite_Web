@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { ToastNotification } from '../../types';
 import { Info, CheckCircle2, AlertTriangle, XCircle, X } from 'lucide-react';
@@ -44,7 +44,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onRemove }) => {
 
   return (
     <div
-      className={`pointer-events-auto bg-[#1E1F22] border border-[#2B2D31] text-[var(--text-primary)] p-3.5 rounded-xl shadow-2xl flex items-start gap-3 transition-all ${
+      className={`pointer-events-auto bg-[#1E1F22] border border-[#2B2D31] text-[var(--text-primary)] p-3.5 rounded-xl shadow-2xl flex items-start gap-3 transition-colors ${
         isExiting ? 'toast-exit' : 'toast-enter'
       }`}
     >

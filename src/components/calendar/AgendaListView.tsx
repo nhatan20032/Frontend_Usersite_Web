@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -109,7 +109,7 @@ export const AgendaListView: React.FC = () => {
                   <div
                     key={ev.id}
                     onClick={() => openModal('detail', ev.id)}
-                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-all border-l-4 border-l-[#FDD663]"
+                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-colors border-l-4 border-l-[#FDD663]"
                   >
                     <div className="space-y-1.5 text-xs flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
@@ -131,7 +131,7 @@ export const AgendaListView: React.FC = () => {
                         e.stopPropagation();
                         toggleCheckInRoutine(ev.id);
                       }}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
                         ev.completed
                           ? 'bg-[#1E8E3E]/20 text-[#81C995] border border-[#1E8E3E]/40'
                           : 'bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white shadow-xs'
@@ -149,7 +149,7 @@ export const AgendaListView: React.FC = () => {
                   <div
                     key={ev.id}
                     onClick={() => openModal('detail', ev.id)}
-                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl space-y-2.5 cursor-pointer transition-all border-l-4 border-l-[var(--google-blue)]"
+                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl space-y-2.5 cursor-pointer transition-colors border-l-4 border-l-[var(--google-blue)]"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">

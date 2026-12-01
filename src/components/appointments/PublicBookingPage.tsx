@@ -66,7 +66,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
   };
 
   const inputClass =
-    'w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--google-blue)] focus:border-transparent transition-all';
+    'w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--google-blue)] focus:border-transparent transition-colors';
 
   return (
     <main className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)] p-4 sm:p-8 flex items-center justify-center">
@@ -78,10 +78,10 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
               <CalendarCheck className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-[var(--google-blue)] uppercase tracking-wider">
-                Lịch Hẹn Trực Tuyến
+              <span className="text-xs font-medium text-[var(--google-blue)]">
+                Lịch hẹn trực tuyến
               </span>
-              <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
+              <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
                 {availability ? `Đặt lịch hẹn với ${availability.hostName}` : 'Đang tải lịch hẹn…'}
               </h1>
             </div>
@@ -203,7 +203,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
 
                 <button
                   disabled={pending}
-                  className="w-full bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-semibold py-3 px-4 rounded-lg shadow-sm text-sm transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
+                  className="w-full bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium py-3 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
                 >
                   <Calendar className="w-4 h-4" />
                   <span>{pending ? 'Đang xác nhận lịch hẹn…' : 'Xác nhận đặt lịch hẹn'}</span>

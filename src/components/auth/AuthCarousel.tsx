@@ -26,7 +26,7 @@ export const AuthCarousel: React.FC = () => {
 
   return (
     <div
-      className="hidden lg:flex lg:col-span-6 bg-gradient-to-br from-[#1F2023] via-[#18191B] to-[var(--surface-canvas)] border-l border-[var(--border-grid)] p-8 sm:p-10 flex-col justify-between relative overflow-hidden text-[var(--text-primary)]"
+      className="hidden lg:flex lg:col-span-6 bg-[var(--surface-container-low)] border-l border-[var(--border-grid)] p-8 sm:p-10 flex-col justify-between relative overflow-hidden text-[var(--text-primary)]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -175,7 +175,7 @@ export const AuthCarousel: React.FC = () => {
             <button
               key={idx}
               onClick={() => setCurrentSlide(idx)}
-              className={`h-2 rounded-full transition-all ${
+              className={`h-2 rounded-full transition-[width,background-color] ${
                 currentSlide === idx ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
               }`}
               title={`Slide ${idx + 1}`}

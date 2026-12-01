@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -126,7 +126,7 @@ export const DayInspectorDrawer: React.FC = () => {
             onClick={() => {
               openModal('create');
             }}
-            className="w-full bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-semibold py-2 px-4 rounded-lg shadow-sm text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+            className="w-full bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-semibold py-2 px-4 rounded-lg shadow-sm text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>{t('sidebar.addSchedule')} ({selectedDay}/{selectedMonth + 1})</span>
@@ -156,7 +156,7 @@ export const DayInspectorDrawer: React.FC = () => {
                 return (
                   <div
                     key={ev.id}
-                    className={`bg-[#242527] border border-[var(--border-subtle)] hover:border-[#3A3B3D] p-3.5 rounded-xl space-y-2 transition-all border-l-4 ${isRoutine ? 'border-l-[#FDD663]' : 'border-l-[var(--google-blue)]'
+                    className={`bg-[#242527] border border-[var(--border-subtle)] hover:border-[#3A3B3D] p-3.5 rounded-xl space-y-2 transition-colors border-l-4 ${isRoutine ? 'border-l-[#FDD663]' : 'border-l-[var(--google-blue)]'
                       }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -231,7 +231,7 @@ export const DayInspectorDrawer: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => toggleCheckInRoutine(Number(ev.id))}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${ev.completed
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${ev.completed
                                 ? 'bg-[#1E8E3E]/20 text-[#81C995] border border-[#1E8E3E]/40'
                                 : 'bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white shadow-xs'
                               }`}

@@ -1,4 +1,4 @@
-import { routineApi } from '../../api/routineApi';
+﻿import { routineApi } from '../../api/routineApi';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -260,7 +260,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
       {/* SCROLLABLE MAIN CONTENT AREA */}
       <div className="flex-1 overflow-y-auto space-y-4 py-3 pr-1">
         {/* 2. DUAL QUICK COMPOSER BAR (360px) */}
-        <div className="bg-[var(--surface-container)] border border-[var(--border-grid)] rounded-lg p-2.5 transition-all duration-200">
+        <div className="bg-[var(--surface-container)] border border-[var(--border-grid)] rounded-lg p-2.5 transition-colors duration-200">
           {!isComposerExpanded ? (
             <div
               onClick={() => setIsComposerExpanded(true)}
@@ -508,7 +508,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                 return (
                   <div
                     key={routine.id}
-                    className={`rounded-lg border transition-all duration-150 p-2.5 space-y-2 group relative ${routine.completed
+                    className={`rounded-lg border transition-colors duration-150 p-2.5 space-y-2 group relative ${routine.completed
                       ? 'bg-[var(--surface-container)]/60 border-[var(--border-grid)] opacity-90'
                       : isExpanded
                         ? 'bg-[var(--surface-container)] border-[#E37400]/40 shadow-xs'
@@ -522,7 +522,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                         <button
                           type="button"
                           onClick={() => toggleCheckInRoutine(routine.id)}
-                          className={`w-4 h-4 rounded flex items-center justify-center transition-all flex-shrink-0 mt-0.5 cursor-pointer ${routine.completed
+                          className={`w-4 h-4 rounded flex items-center justify-center transition-colors flex-shrink-0 mt-0.5 cursor-pointer ${routine.completed
                             ? 'bg-[#1E8E3E] text-white'
                             : 'border border-[var(--text-muted)] hover:border-[#FDD663]'
                             }`}
@@ -686,7 +686,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                             </div>
                             <div className="w-full bg-[#161718] h-1.5 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#E37400] h-full rounded-full transition-all"
+                                className="bg-[#E37400] h-full rounded-full transition-colors"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -830,7 +830,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
               {pinnedNotes.map((note) => (
                 <div
                   key={note.id}
-                  className={`p-3 rounded-lg border transition-all duration-150 relative group ${getColorClasses(
+                  className={`p-3 rounded-lg border transition-colors duration-150 relative group ${getColorClasses(
                     editingNoteId === note.id ? editNoteColor : note.color,
                     true
                   )}`}
@@ -984,7 +984,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
           {otherNotes.map((note) => (
             <div
               key={note.id}
-              className={`p-3 rounded-lg border transition-all duration-150 relative group ${getColorClasses(
+              className={`p-3 rounded-lg border transition-colors duration-150 relative group ${getColorClasses(
                 editingNoteId === note.id ? editNoteColor : note.color,
                 false
               )}`}
@@ -1151,7 +1151,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
               {templates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="bg-[#161718] border border-[var(--border-grid)] hover:border-[#E37400]/50 p-3.5 rounded-xl space-y-2.5 transition-all group"
+                  className="bg-[#161718] border border-[var(--border-grid)] hover:border-[#E37400]/50 p-3.5 rounded-xl space-y-2.5 transition-colors group"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -1176,7 +1176,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                     <button
                       type="button"
                       onClick={() => handleApplyTemplate(tpl)}
-                      className="px-3 py-1.5 bg-[#E37400] hover:bg-[#FF8C00] text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1 cursor-pointer flex-shrink-0"
+                      className="px-3 py-1.5 bg-[#E37400] hover:bg-[#FF8C00] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1 cursor-pointer flex-shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Áp dụng</span>

@@ -26,7 +26,7 @@ export const AuthForm: React.FC = () => {
   };
 
   const inputClass =
-    'w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--google-blue)] focus:border-transparent transition-all';
+    'w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--google-blue)] focus:border-transparent transition-colors';
 
   return (
     <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center gap-6 bg-[var(--surface-container)] text-[var(--text-primary)]">
@@ -119,7 +119,7 @@ export const AuthForm: React.FC = () => {
 
         <button
           disabled={pending}
-          className="w-full rounded-lg bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium p-3 text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm active:scale-[0.99] flex items-center justify-center gap-2"
+          className="w-full rounded-lg bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium p-3 text-sm transition-colors disabled:opacity-50 cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2"
         >
           {pending ? (
             <span>Đang xử lý…</span>

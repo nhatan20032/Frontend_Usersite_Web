@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+﻿import React, { useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -107,7 +107,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ isOpen
         <div className="flex items-center bg-[var(--surface-container-high)] p-0.5 rounded-lg text-[11px] border border-[var(--border-subtle)] shrink-0">
           <button
             onClick={() => setLanguage('vi')}
-            className={`px-2 py-0.5 rounded transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1 ${
               language === 'vi'
                 ? 'text-white bg-[var(--google-blue-primary)] font-bold shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -118,7 +118,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ isOpen
           </button>
           <button
             onClick={() => setLanguage('en')}
-            className={`px-2 py-0.5 rounded transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2 py-0.5 rounded transition-colors cursor-pointer flex items-center gap-1 ${
               language === 'en'
                 ? 'text-white bg-[var(--google-blue-primary)] font-bold shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

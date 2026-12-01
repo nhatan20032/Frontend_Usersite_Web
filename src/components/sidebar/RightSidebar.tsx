@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { TaskItem } from '../task/TaskItem';
-import { CheckSquare, Plus, Sparkles, Loader2, X, CheckCircle2, ArrowRight } from 'lucide-react';
+import { CheckSquare, Plus, Sparkles, Loader2, X, CheckCircle2 } from 'lucide-react';
 import { NotesRoutineSidebarPanel } from '../notes-routine/NotesRoutineSidebarPanel';
 import { ContactsCompanionPanel } from './ContactsCompanionPanel';
 import { taskApi } from '../../api/taskApi';
@@ -140,10 +140,10 @@ export const RightSidebar: React.FC = () => {
                   setIsAiOpen((prev) => !prev);
                   if (!isAiOpen) setAiResult(null);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all flex items-center gap-1.5 cursor-pointer shadow-xs border ${
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
                   isAiOpen
                     ? 'bg-[var(--google-blue-primary)] text-white border-[var(--google-blue)]'
-                    : 'bg-gradient-to-r from-[var(--google-blue-primary)]/15 to-purple-500/15 text-[var(--google-blue)] border-[var(--google-blue)]/30 hover:border-[var(--google-blue)]'
+                    : 'bg-[var(--google-blue-primary)]/12 text-[var(--google-blue)] border-[var(--google-blue)]/30 hover:border-[var(--google-blue)]'
                 }`}
                 title="Trợ lý AI Lập kế hoạch (Google Gemini Free)"
               >
@@ -214,7 +214,7 @@ export const RightSidebar: React.FC = () => {
                   <button
                     onClick={() => handleGenerateAi()}
                     disabled={isAiLoading || !aiGoal.trim()}
-                    className="px-3 py-1.5 bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-[var(--surface-canvas)] font-semibold rounded-lg flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="px-3 py-1.5 bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-[var(--surface-canvas)] font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     {isAiLoading ? (
                       <>
@@ -278,7 +278,7 @@ export const RightSidebar: React.FC = () => {
                     <button
                       onClick={handleApplyAi}
                       disabled={isApplying}
-                      className="px-3 py-1.5 bg-[#1E8E3E] hover:bg-[#1B7E37] text-white font-semibold rounded-lg flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs text-xs"
+                      className="px-3 py-1.5 bg-[#1E8E3E] hover:bg-[#1B7E37] text-white font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs text-xs"
                     >
                       {isApplying ? (
                         <>

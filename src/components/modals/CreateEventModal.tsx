@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Priority } from '../../types';
@@ -470,7 +470,7 @@ export const CreateEventModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleTabChange('event')}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === 'event'
                     ? 'bg-[var(--google-blue-primary)] text-white shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[#303336] hover:text-[var(--text-primary)]'
@@ -483,7 +483,7 @@ export const CreateEventModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleTabChange('task')}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === 'task'
                     ? 'bg-[var(--google-blue-primary)] text-white shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[#303336] hover:text-[var(--text-primary)]'
@@ -496,7 +496,7 @@ export const CreateEventModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleTabChange('appointment')}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:bg-[#303336] hover:text-[var(--text-primary)] transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:bg-[#303336] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <CalendarPlus className="w-3.5 h-3.5 text-[#FDD663]" />
                 <span>{language === 'vi' ? 'Lên lịch hẹn' : 'Appointment'}</span>
@@ -1009,7 +1009,7 @@ export const CreateEventModal: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 rounded-full bg-[var(--google-blue-primary)] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
+                className="px-6 py-2 rounded-full bg-[var(--google-blue-primary)] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-md transition-colors cursor-pointer"
               >
                 {activeModal === 'edit'
                   ? (language === 'vi' ? 'Lưu thay đổi' : 'Save changes')

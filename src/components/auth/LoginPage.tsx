@@ -12,26 +12,24 @@ export const LoginPage: React.FC = () => {
       <div className="absolute top-6 right-6 z-20 flex items-center bg-[var(--surface-container)] p-1 rounded-xl text-xs border border-[var(--border-subtle)] shadow-md">
         <button
           onClick={() => setLanguage('vi')}
-          className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+          className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center ${
             language === 'vi'
-              ? 'text-white bg-[var(--surface-container-high)] font-bold shadow-xs border border-[var(--border-subtle)]'
+              ? 'text-white bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
           title="Tiếng Việt"
         >
-          <span>🇻🇳</span>
           <span className="text-[11px] tracking-wide">VI</span>
         </button>
         <button
           onClick={() => setLanguage('en')}
-          className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+          className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center ${
             language === 'en'
-              ? 'text-white bg-[var(--surface-container-high)] font-bold shadow-xs border border-[var(--border-subtle)]'
+              ? 'text-white bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
           title="English"
         >
-          <span>🇬🇧</span>
           <span className="text-[11px] tracking-wide">EN</span>
         </button>
       </div>

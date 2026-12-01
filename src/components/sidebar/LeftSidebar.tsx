@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -84,7 +84,7 @@ export const LeftSidebar: React.FC = () => {
       <div className="pt-1 flex items-center justify-between gap-2 relative" ref={createMenuRef}>
         <button
           onClick={() => setIsCreateMenuOpen(!isCreateMenuOpen)}
-          className="bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium py-2.5 px-4 rounded-full shadow-sm hover:shadow-md transition-all flex items-center gap-2.5 text-sm cursor-pointer active:scale-98 flex-1"
+          className="bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium py-2.5 px-4 rounded-full shadow-sm hover:shadow-md transition-colors flex items-center gap-2.5 text-sm cursor-pointer active:scale-98 flex-1"
         >
           <Plus className="w-4 h-4 text-[var(--google-blue)]" />
           <span>{language === 'vi' ? 'Tạo' : 'Create'}</span>

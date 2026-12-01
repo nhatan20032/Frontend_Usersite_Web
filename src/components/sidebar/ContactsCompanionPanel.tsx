@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -454,7 +454,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                   <button
                     type="submit"
                     disabled={isSearchingUser || !friendEmailSearch.trim()}
-                    className="absolute right-1 top-1 bottom-1 px-3 bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-black font-semibold rounded-md text-xs flex items-center gap-1 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="absolute right-1 top-1 bottom-1 px-3 bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-black font-semibold rounded-md text-xs flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     {isSearchingUser ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -547,7 +547,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                         type="button"
                         onClick={handleSendFriendRequest}
                         disabled={isSendingFriendRequest}
-                        className="bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-black px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all disabled:opacity-50 cursor-pointer ml-auto"
+                        className="bg-[var(--google-blue)] hover:bg-[#A8C7FA] text-black px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50 cursor-pointer ml-auto"
                       >
                         {isSendingFriendRequest ? (
                           <>
@@ -750,7 +750,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
             return (
               <div
                 key={contact.id}
-                className="bg-[var(--surface-container)] hover:bg-[#252628] border border-[var(--border-grid)] hover:border-[#3C4043] p-2.5 rounded-xl transition-all group space-y-2"
+                className="bg-[var(--surface-container)] hover:bg-[#252628] border border-[var(--border-grid)] hover:border-[#3C4043] p-2.5 rounded-xl transition-colors group space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">

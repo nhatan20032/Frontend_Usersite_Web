@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import type { SubTask } from '../../types';
 import { X } from 'lucide-react';
 
@@ -45,7 +45,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
             <button
               type="button"
               onClick={() => onDeleteSubtask(taskId, st.id)}
-              className="opacity-50 hover:opacity-100 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] transition-all cursor-pointer shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center"
+              className="opacity-50 hover:opacity-100 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center"
               title="Xóa việc con"
               aria-label="Xóa việc con"
             >

@@ -66,9 +66,9 @@ export const MonthGridView: React.FC = () => {
   return (
     <div className="w-full h-full flex flex-col select-none overflow-hidden bg-[var(--surface-canvas)] transition-colors duration-200">
       {/* Day of Week Headers */}
-      <div className="grid grid-cols-7 border-b border-[var(--border-grid)] text-center text-[11px] font-medium text-[var(--text-secondary)] uppercase tracking-wider bg-[var(--surface-canvas)] shrink-0 transition-colors duration-200">
+      <div className="grid grid-cols-7 border-b border-[var(--border-grid)] text-center text-[11px] font-medium text-[var(--text-secondary)] uppercase tracking-wide bg-[var(--surface-canvas)] shrink-0">
         {weekdayHeaders.map((name, i) => (
-          <div key={i} className="py-2 px-1 truncate border-r border-[var(--border-grid)] last:border-r-0">
+          <div key={i} className="pt-2 pb-1.5 px-1 truncate border-r border-[var(--border-grid)] last:border-r-0">
             {name}
           </div>
         ))}
@@ -85,10 +85,12 @@ export const MonthGridView: React.FC = () => {
             key={`grid-pad-prev-${pad}`}
             onClick={() => handleCellClick(pad, prevMonthIndex, prevYear)}
             title={language === 'vi' ? 'Nhấp để tạo lịch trình mới' : 'Click to create new event'}
-            className="p-1 sm:p-1.5 h-full border-r border-[var(--border-grid)] last:border-r-0 bg-[var(--surface-container-low)]/40 hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer flex flex-col justify-start overflow-hidden"
+            className="p-1 sm:p-1.5 h-full border-r border-[var(--border-grid)] last:border-r-0 bg-[var(--surface-canvas)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer flex flex-col justify-start overflow-hidden"
           >
-            <div className="flex flex-col items-center mb-1 mt-1">
-              <span className="text-[11px] font-medium text-[var(--text-muted)] px-1">{pad}</span>
+            <div className="flex flex-col items-center mb-1 mt-0.5">
+              <span className="min-w-6 h-6 px-1 flex items-center justify-center text-xs font-medium tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                {pad}
+              </span>
             </div>
           </div>
         ))}
@@ -140,9 +142,7 @@ export const MonthGridView: React.FC = () => {
               key={d}
               onClick={() => handleCellClick(d, selectedMonth, selectedYear)}
               title={language === 'vi' ? 'Nhấp để tạo sự kiện, nhấp số ngày để xem chi tiết' : 'Click to create event, click date number to inspect'}
-              className={`p-1 sm:p-[6px] h-full border-r border-[var(--border-grid)] last:border-r-0 transition-colors cursor-pointer flex flex-col justify-start overflow-hidden ${
-                isToday ? 'bg-[var(--surface-container-high)]' : 'hover:bg-[var(--surface-container-high)]'
-              }`}
+              className="p-1 sm:p-1.5 h-full border-r border-[var(--border-grid)] last:border-r-0 bg-[var(--surface-canvas)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer flex flex-col justify-start overflow-hidden"
             >
               {/* Day Header: Date Number (Click to inspect day) */}
               <div className="flex flex-col items-center mb-1 mt-0.5">
@@ -150,13 +150,19 @@ export const MonthGridView: React.FC = () => {
                   type="button"
                   onClick={(e) => handleInspectDay(e, d, selectedMonth, selectedYear)}
                   title={language === 'vi' ? `Xem chi tiết ngày ${d}` : `Inspect day ${d}`}
-                  className={`flex items-center justify-center rounded-full transition-all cursor-pointer ${
+                  className={`flex items-center justify-center rounded-full transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                     isToday
-                      ? 'w-[22px] h-[22px] bg-[var(--google-blue)] text-[#202124] font-bold text-xs shadow-xs hover:brightness-105'
-                      : 'min-w-[22px] h-[22px] px-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-highest)] hover:text-white'
+                      ? 'w-6 h-6 bg-[var(--google-blue)] text-[#041e49] font-semibold text-xs hover:brightness-105'
+                      : 'min-w-6 h-6 px-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-highest)] hover:text-white'
                   }`}
                 >
-                  {d === 1 ? (language === 'vi' ? `1 thg ${selectedMonth + 1}` : `1 ${monthNamesShortEn[selectedMonth]}`) : d}
+                  {isToday
+                    ? d
+                    : d === 1
+                    ? language === 'vi'
+                      ? `1 thg ${selectedMonth + 1}`
+                      : `1 ${monthNamesShortEn[selectedMonth]}`
+                    : d}
                 </button>
               </div>
 
@@ -173,9 +179,9 @@ export const MonthGridView: React.FC = () => {
                           setItemDetailPopover({ item, x: rect.right, y: rect.top, day: d, month: selectedMonth, year: selectedYear });
                         }}
                         className={`text-[11px] text-[#202124] truncate px-1.5 py-0.5 rounded-[3px] font-medium transition-opacity hover:opacity-90 shadow-none ${
-                          item.isInvited && item.myResponseStatus === 'DECLINED'
+                          'isInvited' in item && 'myResponseStatus' in item && item.isInvited && item.myResponseStatus === 'DECLINED'
                             ? 'line-through opacity-55'
-                            : item.isInvited && item.myResponseStatus === 'PENDING'
+                            : 'isInvited' in item && 'myResponseStatus' in item && item.isInvited && item.myResponseStatus === 'PENDING'
                             ? 'border border-dashed border-white/70'
                             : ''
                         }`}
@@ -231,10 +237,16 @@ export const MonthGridView: React.FC = () => {
             key={`grid-pad-next-${pad}`}
             onClick={() => handleCellClick(pad, nextMonthIndex, nextYear)}
             title={language === 'vi' ? 'Nhấp để tạo lịch trình mới' : 'Click to create new event'}
-            className="p-1 sm:p-1.5 h-full border-r border-[var(--border-grid)] last:border-r-0 bg-[var(--surface-container-low)]/40 hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer flex flex-col justify-start overflow-hidden"
+            className="p-1 sm:p-1.5 h-full border-r border-[var(--border-grid)] last:border-r-0 bg-[var(--surface-canvas)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer flex flex-col justify-start overflow-hidden"
           >
-            <div className="flex flex-col items-center mb-1 mt-1">
-              <span className="text-[11px] font-medium text-[var(--text-muted)] px-1">{pad}</span>
+            <div className="flex flex-col items-center mb-1 mt-0.5">
+              <span className="min-w-6 h-6 px-1.5 flex items-center justify-center text-xs font-medium tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                {pad === 1
+                  ? language === 'vi'
+                    ? `1 thg ${nextMonthIndex + 1}`
+                    : `1 ${monthNamesShortEn[nextMonthIndex]}`
+                  : pad}
+              </span>
             </div>
           </div>
         ))}

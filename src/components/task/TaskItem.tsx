@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import type { TaskItem as TaskItemType } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { SubtaskList } from './SubtaskList';
@@ -105,7 +105,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
                 </div>
                 <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-[var(--google-blue-primary)] h-full rounded-full transition-all"
+                    className="bg-[var(--google-blue-primary)] h-full rounded-full transition-colors"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>

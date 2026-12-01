@@ -139,7 +139,7 @@ export const TopHeader: React.FC = () => {
             <span className="text-[8px] font-bold uppercase tracking-wider text-white/85 leading-none">
               {language === 'vi' ? `T${selectedMonth + 1}` : 'CAL'}
             </span>
-            <span className="text-sm font-bold text-white leading-tight">
+            <span className="text-sm font-semibold tabular-nums text-white leading-tight">
               {new Date().getDate()}
             </span>
           </div>
@@ -209,7 +209,7 @@ export const TopHeader: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('header.searchPlaceholder') || 'Tìm kiếm sự kiện, công việc...'}
-            className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-10 pr-4 py-2 text-xs placeholder-[var(--text-muted)] transition-all focus:outline-none focus:bg-[var(--surface-container-high)]"
+            className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-10 pr-4 py-2 text-xs placeholder-[var(--text-muted)] transition-colors focus:outline-none focus:bg-[var(--surface-container-high)]"
           />
         </div>
       </div>
@@ -332,7 +332,7 @@ export const TopHeader: React.FC = () => {
                     <div
                       key={n.id}
                       onClick={() => handleReadNotification(n.id)}
-                      className={`p-2.5 rounded-lg border transition-all cursor-pointer space-y-1 ${
+                      className={`p-2.5 rounded-lg border transition-colors cursor-pointer space-y-1 ${
                         n.read
                           ? 'bg-[#18191A] border-[var(--border-grid)] opacity-75'
                           : 'bg-[#242527] border-[#3A3B3D] hover:border-[var(--google-blue)]/50 shadow-xs'
@@ -367,7 +367,7 @@ export const TopHeader: React.FC = () => {
         <div className="relative ml-1">
           <button
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="w-8 h-8 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center text-xs ring-2 ring-[var(--border-subtle)] hover:ring-[var(--google-blue)] transition-all cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center text-xs ring-2 ring-[var(--border-subtle)] hover:ring-[var(--google-blue)] transition-colors cursor-pointer"
           >
             <span>{currentUser?.avatarInitial || 'AN'}</span>
           </button>
