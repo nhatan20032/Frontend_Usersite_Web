@@ -7,6 +7,7 @@ import { AppProvider } from './context/AppContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { LoginPage } from './components/auth/LoginPage';
 import { AppLayout } from './components/layout/AppLayout';
+import { AppVersionGate } from './components/layout/AppVersionGate';
 
 const MainContent: React.FC = () => {
   const { isLoggedIn } = useAuth();
@@ -27,6 +28,7 @@ function App() {
       <LanguageProvider>
         <AppProvider>
           <BrowserPushLifecycle />
+          <AppVersionGate />
           <MainContent />
         </AppProvider>
       </LanguageProvider>
