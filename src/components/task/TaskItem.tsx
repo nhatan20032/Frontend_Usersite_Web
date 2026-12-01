@@ -1,8 +1,8 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import type { TaskItem as TaskItemType } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { SubtaskList } from './SubtaskList';
-import { Clock, Bell, Trash2, Plus, Pencil } from 'lucide-react';
+import { Clock, Bell, Trash2, Plus, Pencil, X } from 'lucide-react';
 
 interface TaskItemProps {
   task: TaskItemType;
@@ -159,9 +159,9 @@ export const TaskItem: React.FC<TaskItemProps> = ({
                         setIsAddingSubtask(false);
                         setQuickSubtaskText('');
                       }}
-                      className="px-1 py-0.5 rounded hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)] text-[11px] transition cursor-pointer"
+                      className="p-1 rounded hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)] transition cursor-pointer"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                   </form>
                 ) : (

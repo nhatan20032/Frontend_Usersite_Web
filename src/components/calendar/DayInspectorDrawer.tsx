@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -13,7 +13,7 @@ import {
   Clock,
   Navigation,
   Trash2,
-  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 
 const monthNamesVi = [
@@ -82,7 +82,7 @@ export const DayInspectorDrawer: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-40 bg-black/75 flex justify-end animate-in fade-in duration-200">
       {/* Click outside backdrop to close */}
       <div className="flex-1" onClick={closeDayInspector} />
 
@@ -135,9 +135,9 @@ export const DayInspectorDrawer: React.FC = () => {
           {/* Day's Event and Routine List */}
           <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
             {dayEvents.length === 0 ? (
-              <div className="bg-[#161718] border border-[var(--border-grid)] p-8 text-center rounded-xl space-y-2.5 my-auto">
-                <div className="w-10 h-10 rounded-full bg-[#242527] text-[var(--google-blue)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
-                  <Sparkles className="w-5 h-5" />
+              <div className="bg-[var(--surface-container-low)] border border-[var(--border-grid)] p-8 text-center rounded-xl space-y-2.5 my-auto">
+                <div className="w-10 h-10 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
+                  <CalendarCheck2 className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <p className="text-xs text-[var(--text-secondary)]">
                   {language === 'vi' ? 'Không có thói quen hoặc sự kiện nào trong ngày này.' : 'No habits or events scheduled for this day.'}
@@ -174,8 +174,9 @@ export const DayInspectorDrawer: React.FC = () => {
                         </div>
 
                         {ev.frequency && (
-                          <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
-                            <span>🔄 {ev.frequency}</span>
+                          <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5">
+                            <RefreshCw className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+                            <span>{ev.frequency}</span>
                           </p>
                         )}
                       </div>

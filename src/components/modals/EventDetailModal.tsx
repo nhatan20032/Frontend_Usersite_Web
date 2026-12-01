@@ -54,7 +54,7 @@ export const EventDetailModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 animate-in fade-in duration-150">
       <div
         role="dialog"
         aria-modal="true"
@@ -161,8 +161,8 @@ export const EventDetailModal: React.FC = () => {
                 </span>
               </div>
               {event.frequency && (
-                <div className="text-[11px] text-[var(--text-secondary)] bg-[#161718] border border-[var(--border-grid)] p-2 rounded-lg">
-                  🔄 {language === 'vi' ? 'Tần suất lặp lại:' : 'Frequency:'} <span className="text-[var(--text-primary)] font-medium">{event.frequency}</span>
+                <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--surface-container-low)] border border-[var(--border-grid)] p-2 rounded-lg">
+                  {language === 'vi' ? 'Tần suất lặp lại:' : 'Frequency:'} <span className="text-[var(--text-primary)] font-medium">{event.frequency}</span>
                 </div>
               )}
             </div>
@@ -226,7 +226,7 @@ export const EventDetailModal: React.FC = () => {
                     : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
                 }`}
               >
-                ✓ {language === 'vi' ? 'Có' : 'Yes'}
+                {language === 'vi' ? 'Có' : 'Yes'}
               </button>
               <button
                 type="button"
@@ -237,7 +237,7 @@ export const EventDetailModal: React.FC = () => {
                     : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
                 }`}
               >
-                ✕ {language === 'vi' ? 'Không' : 'No'}
+                {language === 'vi' ? 'Không' : 'No'}
               </button>
             </div>
           </div>

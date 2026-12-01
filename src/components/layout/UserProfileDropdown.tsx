@@ -1,8 +1,8 @@
-﻿import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { User, Palette, Smartphone, Crown, LogOut, Globe, Sparkles } from 'lucide-react';
+import { User, Palette, Smartphone, Crown, LogOut, Globe } from 'lucide-react';
 
 interface UserProfileDropdownProps {
   isOpen: boolean;
@@ -55,8 +55,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ isOpen
         <p className="text-[11px] text-[var(--text-secondary)] truncate">{currentUser?.email || 'an.nguyen@routinepulse.com'}</p>
         <div className="text-[11px] text-[var(--text-muted)] pt-0.5">
           {isPremium
-            ? `⭐ ${currentUser?.planName || 'Gói Pro'} (Đang kích hoạt)`
-            : '🔒 Gói Miễn phí (Giới hạn lưu trữ)'}
+            ? `${currentUser?.planName || 'Gói Pro'} (Đang kích hoạt)`
+            : 'Gói Miễn phí (Giới hạn lưu trữ)'}
         </div>
       </div>
 
@@ -143,8 +143,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ isOpen
           <span>{t('sidebar.upgradeBtn')}</span>
         </button>
       ) : (
-        <div className="p-1.5 text-center text-[11px] font-medium text-[#81C995] flex items-center justify-center gap-1">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="p-1.5 text-center text-[11px] font-medium text-[var(--google-green)]">
           <span>Đã mở khóa toàn bộ tính năng PRO</span>
         </div>
       )}

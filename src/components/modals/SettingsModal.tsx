@@ -100,15 +100,15 @@ export const SettingsModal: React.FC = () => {
   };
 
   const themes: { id: ThemeName; name: string; desc: string; previewClass: string }[] = [
-    { id: 'default', name: 'Default Dark Studio', desc: 'Google Material 3 Dark Canvas tiêu chuẩn', previewClass: 'from-[var(--surface-canvas)] to-[var(--surface-container)] border-[var(--border-subtle)]' },
-    { id: 'dark', name: 'Dark Obsidian OLED', desc: 'Đen OLED sâu tuyệt đối & viền khói', previewClass: 'from-[#050505] to-[var(--surface-canvas)] border-[#222]' },
-    { id: 'tet', name: 'Tết Cổ Truyền 2026', desc: 'Sắc đỏ son ấm áp & May mắn thịnh vượng', previewClass: 'from-[#1E1111] to-[#2E1818] border-[#E53935]/40' },
-    { id: 'christmas', name: 'Giáng Sinh Tuyết', desc: 'Xanh thông ngọc bích & Bạc tuyết phủ', previewClass: 'from-[#0F1E16] to-[#172E22] border-[#2E7D32]/40' },
-    { id: 'sakura', name: 'Anime Sakura', desc: 'Hồng hoa anh đào rực rỡ & Tươi mới', previewClass: 'from-[#1E1219] to-[#2E1926] border-[#D81B60]/40' },
+    { id: 'default', name: 'Default Dark Studio', desc: 'Google Material 3 Dark Canvas tiêu chuẩn', previewClass: 'bg-[var(--surface-canvas)] border-[var(--border-subtle)]' },
+    { id: 'dark', name: 'Dark Obsidian OLED', desc: 'Đen OLED sâu tuyệt đối & viền khói', previewClass: 'bg-[#050505] border-[#2a2c30]' },
+    { id: 'tet', name: 'Tết Cổ Truyền 2026', desc: 'Nền tối trung tính với điểm nhấn đỏ son', previewClass: 'bg-[var(--surface-canvas)] border-[#d32f2f]/60' },
+    { id: 'christmas', name: 'Giáng Sinh Tuyết', desc: 'Nền tối trung tính với điểm nhấn xanh ngọc', previewClass: 'bg-[var(--surface-canvas)] border-[#2e7d32]/60' },
+    { id: 'sakura', name: 'Anime Sakura', desc: 'Nền tối trung tính với điểm nhấn hồng anh đào', previewClass: 'bg-[var(--surface-canvas)] border-[#c2185b]/60' },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 select-none animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 select-none animate-in fade-in duration-150">
       <div
         role="dialog"
         aria-modal="true"
@@ -248,8 +248,8 @@ export const SettingsModal: React.FC = () => {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.birthdayLabel')}</label>
-                    <span className="text-[11px] text-[#FF7597] flex items-center gap-1 font-medium bg-[#FF7597]/10 px-1.5 py-0.5 rounded border border-[#FF7597]/20">
-                      <span>🎂</span> Tự động đồng bộ Lịch
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Tự động đồng bộ Lịch
                     </span>
                   </div>
                   <DatePicker
@@ -286,7 +286,7 @@ export const SettingsModal: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                {[...themes, ...preferences.availableThemes.map(th => ({ id: th.code, name: th.name, desc: 'Giao diện từ kho Admin', previewClass: 'from-slate-600 to-slate-900' }))].map((th) => {
+                {[...themes, ...preferences.availableThemes.map(th => ({ id: th.code, name: th.name, desc: 'Giao diện từ kho Admin', previewClass: 'bg-[var(--surface-container-high)] border-[var(--border-subtle)]' }))].map((th) => {
                   const isCurrent = currentTheme === th.id;
                   const isVipTheme = th.id !== 'default' && th.id !== 'dark';
                   const remote = preferences.availableThemes.find(t => t.code === th.id);
@@ -304,30 +304,26 @@ export const SettingsModal: React.FC = () => {
                       }}
                       className={`p-3.5 rounded-xl border cursor-pointer transition-colors flex items-start gap-3 relative ${
                         isCurrent
-                          ? 'border-[var(--google-blue)] bg-[var(--google-blue-primary)]/15 shadow-xs'
+                          ? 'border-[var(--google-blue)] bg-[var(--google-blue-primary)]/10'
                           : isLocked
-                          ? 'bg-[#18191B] border-[var(--border-grid)] opacity-75 hover:opacity-100 hover:border-[#FDD663]/40'
-                          : 'bg-[#18191B] border-[var(--border-grid)] hover:border-[#3A3B3D]'
+                          ? 'bg-[var(--surface-container-low)] border-[var(--border-grid)] opacity-75 hover:opacity-100 hover:border-[var(--border-subtle)]'
+                          : 'bg-[var(--surface-container-low)] border-[var(--border-grid)] hover:border-[var(--border-subtle)]'
                       }`}
                     >
                       <div
-                        className={`w-10 h-10 rounded-lg bg-gradient-to-br ${th.previewClass} border shadow-xs flex items-center justify-center shrink-0 relative`}
+                        className={`w-10 h-10 rounded-lg ${th.previewClass} border flex items-center justify-center shrink-0 relative`}
                       >
-                        {isCurrent && <Check className="w-4 h-4 text-[var(--google-blue)]" />}
-                        {isLocked && !isCurrent && <Crown className="w-4 h-4 text-[#FDD663]" />}
+                        {isCurrent && <Check className="w-4 h-4 text-[var(--google-blue)]" strokeWidth={1.5} />}
+                        {isLocked && !isCurrent && <Crown className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} />}
                       </div>
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5 min-w-0">
-                          <span className="font-semibold text-[var(--text-primary)] truncate text-xs sm:text-[13px]" title={th.name}>
+                          <span className="font-medium text-[var(--text-primary)] truncate text-xs sm:text-[13px]" title={th.name}>
                             {th.name}
                           </span>
                           {isVipTheme && (
-                            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0 flex items-center gap-0.5 ${
-                              isLocked
-                                ? 'bg-[#FDD663]/15 text-[#FDD663] border border-[#FDD663]/30'
-                                : 'bg-[#81C995]/15 text-[#81C995] border border-[#81C995]/30'
-                            }`}>
-                              {isLocked ? 'PRO' : '✓ VIP'}
+                            <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                              {isLocked ? 'Pro' : 'VIP'}
                             </span>
                           )}
                         </div>

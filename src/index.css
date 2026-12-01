@@ -168,14 +168,6 @@ body.theme-dark {
 }
 
 body.theme-tet {
-  --bg-base: #140d0d;
-  --surface-canvas: #140d0d;
-  --surface-container: #221616;
-  --surface-container-low: #1a1010;
-  --surface-container-high: #2e1c1c;
-  --surface-container-highest: #3e2626;
-  --border-grid: #3d2424;
-  --border-subtle: #4f2d2d;
   --google-blue: #ff8a65;
   --google-blue-hover: #ffab91;
   --google-blue-primary: #d32f2f;
@@ -184,14 +176,6 @@ body.theme-tet {
 }
 
 body.theme-christmas {
-  --bg-base: #0c1410;
-  --surface-canvas: #0c1410;
-  --surface-container: #14221b;
-  --surface-container-low: #0f1a14;
-  --surface-container-high: #1b2e25;
-  --surface-container-highest: #243c30;
-  --border-grid: #213b2e;
-  --border-subtle: #2d4f3e;
   --google-blue: #80cbc4;
   --google-blue-hover: #b2dfdb;
   --google-blue-primary: #2e7d32;
@@ -200,14 +184,6 @@ body.theme-christmas {
 }
 
 body.theme-sakura {
-  --bg-base: #140e12;
-  --surface-canvas: #140e12;
-  --surface-container: #22161e;
-  --surface-container-low: #1a1017;
-  --surface-container-high: #2e1d29;
-  --surface-container-highest: #3d2636;
-  --border-grid: #3d2436;
-  --border-subtle: #4f2d45;
   --google-blue: #f48fb1;
   --google-blue-hover: #f8bbd0;
   --google-blue-primary: #c2185b;

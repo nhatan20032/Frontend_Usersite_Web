@@ -1,4 +1,4 @@
-﻿import { routineApi } from '../../api/routineApi';
+import { routineApi } from '../../api/routineApi';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ChevronUp,
   Repeat,
-  Sparkles,
 } from 'lucide-react';
 import type { RoutineTemplate } from '../../data/routineTemplates';
 
@@ -472,10 +471,10 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
               <button
                 type="button"
                 onClick={() => setIsTemplateModalOpen(true)}
-                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#E37400]/20 text-[#FDD663] border border-[#E37400]/40 hover:bg-[#E37400]/30 transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 title="Khám phá các mẫu thói quen thành công"
               >
-                <Sparkles className="w-2.5 h-2.5" />
+                <Repeat className="w-3 h-3" strokeWidth={1.5} />
                 <span>Mẫu</span>
               </button>
             </span>
@@ -585,12 +584,13 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                         </div>
                         {routine.streak !== undefined && (
                           <span
-                            className={`text-[11px] font-mono font-medium px-1.5 py-0.5 rounded ${routine.completed
+                            className={`text-[11px] font-mono font-medium px-1.5 py-0.5 rounded flex items-center gap-1 ${routine.completed
                               ? 'bg-[#1E8E3E]/15 text-[#81C995]'
-                              : 'bg-[var(--surface-container-high)] text-[#FDD663]'
+                              : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)]'
                               }`}
                           >
-                            {routine.completed ? '✓ ' : ''}{routine.streak} ngày
+                            {routine.completed && <Check className="w-3 h-3" strokeWidth={1.5} />}
+                            <span>{routine.streak} ngày</span>
                           </span>
                         )}
                         <button
@@ -767,9 +767,9 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                                     setAddingSubroutineForId(null);
                                     setInlineSubroutineText('');
                                   }}
-                                  className="px-1 py-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px]"
+                                  className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                 >
-                                  ✕
+                                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 </button>
                               </form>
                             ) : (
@@ -950,7 +950,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                                   : 'border border-[var(--text-muted)]'
                                   }`}
                               >
-                                {item.completed && '✓'}
+                                {item.completed && <Check className="w-2.5 h-2.5" strokeWidth={2} />}
                               </span>
                               <span className={item.completed ? 'line-through text-[var(--text-muted)]' : ''}>
                                 {item.text}
@@ -1114,9 +1114,9 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
       </div>
 
       {/* 6. PANEL FOOTER */}
-      <div className="h-7 border-t border-[var(--border-grid)] bg-[#171819] px-2 flex items-center justify-between text-[11px] text-[var(--text-muted)] flex-shrink-0">
+      <div className="h-7 border-t border-[var(--border-grid)] bg-[var(--surface-container-low)] px-2 flex items-center justify-between text-[11px] text-[var(--text-muted)] flex-shrink-0">
         <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#81C995] animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--google-green)]" />
           <span>Đã lưu tự động</span>
         </div>
         <span>
@@ -1126,12 +1126,12 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
 
       {/* 7. ROUTINE TEMPLATES LIBRARY MODAL */}
       {isTemplateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-lg w-full rounded-2xl p-5 space-y-4 shadow-2xl text-[var(--text-primary)] max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[var(--border-grid)] pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#E37400]/20 text-[#FDD663] flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-[var(--surface-container-high)] text-[var(--text-secondary)] flex items-center justify-center">
+                  <Repeat className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-[var(--text-primary)]">Thư Viện Mẫu Thói Quen (Routine Templates)</h3>

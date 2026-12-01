@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export const AuthForm: React.FC = () => {
   const { loginWithApi, registerWithApi } = useAuth();
@@ -31,9 +31,8 @@ export const AuthForm: React.FC = () => {
   return (
     <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center gap-6 bg-[var(--surface-container)] text-[var(--text-primary)]">
       <div className="space-y-1">
-        <div className="inline-flex items-center gap-1.5 text-xs text-[var(--google-blue)] font-semibold mb-1">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>RoutinePulse Platform</span>
+        <div className="text-xs text-[var(--google-blue)] font-medium mb-1">
+          RoutinePulse
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
           {register ? 'Đăng ký tài khoản' : 'Đăng nhập vào hệ thống'}

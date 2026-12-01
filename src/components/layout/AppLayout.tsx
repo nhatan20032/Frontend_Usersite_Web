@@ -26,7 +26,7 @@ export const AppLayout: React.FC = () => {
         {/* Left Sidebar Mobile Backdrop */}
         {isLeftSidebarOpen && (
           <div
-            className="fixed inset-0 bg-black/60 z-25 md:hidden animate-in fade-in duration-150 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/75 z-25 md:hidden animate-in fade-in duration-150"
             onClick={toggleLeftSidebar}
           />
         )}
@@ -50,7 +50,7 @@ export const AppLayout: React.FC = () => {
         {/* Right Sidebar Tablet/Mobile Backdrop */}
         {isRightSidebarOpen && (
           <div
-            className="fixed inset-0 bg-black/60 z-25 lg:hidden animate-in fade-in duration-150 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/75 z-25 lg:hidden animate-in fade-in duration-150"
             onClick={toggleRightSidebar}
           />
         )}

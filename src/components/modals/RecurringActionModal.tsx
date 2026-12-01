@@ -32,7 +32,7 @@ export const RecurringActionModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-in fade-in duration-150">
       <div className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-md w-full rounded-2xl p-6 space-y-5 relative shadow-2xl text-[var(--text-primary)]">
         <button
           onClick={closeRecurringModal}
@@ -43,13 +43,13 @@ export const RecurringActionModal: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#242527] border border-[var(--border-subtle)] text-rose-400 flex items-center justify-center shrink-0">
-            <Trash2 className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-rose-400 flex items-center justify-center shrink-0">
+            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-400 flex items-center gap-1">
-              <RefreshCw className="w-3 h-3" />
-              <span>Sự kiện lặp lại (Recurrence)</span>
+            <span className="text-[11px] font-medium text-[var(--text-muted)] flex items-center gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Sự kiện lặp lại</span>
             </span>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
               Xóa sự kiện trong chuỗi

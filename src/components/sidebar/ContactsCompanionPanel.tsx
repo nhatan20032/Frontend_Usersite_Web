@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -854,8 +854,8 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                 <div className="flex items-center justify-between pt-1 border-t border-[var(--border-grid)]/40 text-[11px]">
                   {isConnected ? (
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] text-[#81C995] flex items-center gap-1 font-medium">
-                        ✓ {language === 'vi' ? 'Bạn bè (Lịch đang được chia sẻ)' : 'Friends (Calendar shared)'}
+                      <span className="text-[11px] text-[#81C995] flex items-center gap-1 font-medium">
+                        {language === 'vi' ? 'Bạn bè (Lịch đang được chia sẻ)' : 'Friends (Calendar shared)'}
                       </span>
                       <button
                         onClick={() => handleDisconnect(contact)}

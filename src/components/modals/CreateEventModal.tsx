@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Priority } from '../../types';
@@ -413,7 +413,7 @@ export const CreateEventModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-150">
       {/* Click outside backdrop to close */}
       <div className="absolute inset-0" onClick={closeModal} />
 
@@ -963,9 +963,9 @@ export const CreateEventModal: React.FC = () => {
                           buttonClassName="h-8 px-2.5 text-[11px]"
                           onChange={(val) => setVisibility(val as 'private' | 'friends' | 'public')}
                           options={[
-                            { value: 'private', label: language === 'vi' ? '🔒 Riêng tư' : '🔒 Private' },
-                            { value: 'friends', label: language === 'vi' ? '👥 Bạn bè' : '👥 Friends' },
-                            { value: 'public', label: language === 'vi' ? '🌐 Công khai' : '🌐 Public' },
+                            { value: 'private', label: language === 'vi' ? 'Riêng tư' : 'Private' },
+                            { value: 'friends', label: language === 'vi' ? 'Bạn bè' : 'Friends' },
+                            { value: 'public', label: language === 'vi' ? 'Công khai' : 'Public' },
                           ]}
                         />
                       </>

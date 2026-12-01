@@ -456,7 +456,7 @@ export const AppointmentScheduleModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="appt-title"
-        className="w-full h-full max-w-[1600px] md:max-h-[96vh] bg-[#202124] text-[#e8eaed] flex flex-col md:rounded-2xl border border-[#3c4043] overflow-hidden shadow-[0_20px_48px_-4px_rgba(0,0,0,0.7)]"
+        className="w-full h-full max-w-[1600px] md:max-h-[96vh] bg-[var(--surface-container)] text-[var(--text-primary)] flex flex-col md:rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-[0_20px_48px_-4px_rgba(0,0,0,0.7)]"
       >
         {/* Header */}
         <header className="h-14 px-4 flex items-center gap-3 shrink-0">

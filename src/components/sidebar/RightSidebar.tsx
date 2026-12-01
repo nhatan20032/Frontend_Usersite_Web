@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { TaskItem } from '../task/TaskItem';
-import { CheckSquare, Plus, Sparkles, Loader2, X, CheckCircle2 } from 'lucide-react';
+import { CheckSquare, Plus, Wand2, Loader2, X, CheckCircle2 } from 'lucide-react';
 import { NotesRoutineSidebarPanel } from '../notes-routine/NotesRoutineSidebarPanel';
 import { ContactsCompanionPanel } from './ContactsCompanionPanel';
 import { taskApi } from '../../api/taskApi';
@@ -147,7 +147,7 @@ export const RightSidebar: React.FC = () => {
                 }`}
                 title="Trợ lý AI Lập kế hoạch (Google Gemini Free)"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Wand2 className="w-4 h-4" strokeWidth={1.5} />
                 <span>AI Planner</span>
               </button>
 
@@ -156,7 +156,7 @@ export const RightSidebar: React.FC = () => {
                 className="p-1.5 hover:bg-[var(--surface-container-high)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 title={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -166,7 +166,7 @@ export const RightSidebar: React.FC = () => {
             <div className="p-3 bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl space-y-2.5 text-xs animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between font-semibold text-xs text-[var(--text-primary)]">
                 <div className="flex items-center gap-1.5 text-[var(--google-blue)]">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <Wand2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>Trợ lý AI Gemini Lập kế hoạch</span>
                 </div>
                 <button
@@ -223,7 +223,7 @@ export const RightSidebar: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Wand2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>Tạo kế hoạch AI</span>
                       </>
                     )}

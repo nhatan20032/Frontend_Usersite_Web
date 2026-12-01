@@ -208,8 +208,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const age = selectedYear - bYear;
 
       const birthdayTitle = age > 0
-        ? `🎂 Sinh nhật ${currentUser.name || 'bạn'} (${age} tuổi)`
-        : `🎂 Sinh nhật ${currentUser.name || 'bạn'}`;
+        ? `Sinh nhật ${currentUser.name || 'bạn'} (${age} tuổi)`
+        : `Sinh nhật ${currentUser.name || 'bạn'}`;
 
       const birthdayEvent: CalendarEvent = {
         id: 888888,
@@ -223,7 +223,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         colorTag: '#FF7597',
         categoryId: 'birthday',
         status: 'free',
-        description: `Chúc mừng sinh nhật ${currentUser.name || 'bạn'}! Chúc bạn tuổi mới nhiều sức khỏe, may mắn và hạnh phúc! 🎉🎂🎈`,
+        description: `Chúc mừng sinh nhật ${currentUser.name || 'bạn'}. Chúc bạn tuổi mới nhiều sức khỏe, may mắn và hạnh phúc.`,
       };
 
       setEventsData((prev) => {

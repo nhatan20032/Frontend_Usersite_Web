@@ -442,7 +442,7 @@ export const MonthGridView: React.FC = () => {
                             : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
                         }`}
                       >
-                        ✓ {language === 'vi' ? 'Có' : 'Yes'}
+                        {language === 'vi' ? 'Có' : 'Yes'}
                       </button>
                       <button
                         type="button"
@@ -460,7 +460,7 @@ export const MonthGridView: React.FC = () => {
                             : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
                         }`}
                       >
-                        ✕ {language === 'vi' ? 'Không' : 'No'}
+                        {language === 'vi' ? 'Không' : 'No'}
                       </button>
                     </div>
                   </div>

@@ -147,7 +147,7 @@ export const translations = {
         travelTime: 'Thời gian di chuyển:',
         reminder: 'Thời gian nhắc nhở:',
         frequency: 'Tần suất:',
-        streakCount: 'Chuỗi thực hiện liên tục: {count} ngày 🔥',
+        streakCount: 'Chuỗi thực hiện liên tục: {count} ngày',
         deleteConfirm: 'Xác nhận xóa sự kiện này?',
       },
       settings: {
@@ -401,7 +401,7 @@ export const translations = {
         travelTime: 'Travel Time:',
         reminder: 'Reminder Time:',
         frequency: 'Repeat Frequency:',
-        streakCount: 'Consecutive Streak: {count} days 🔥',
+        streakCount: 'Consecutive Streak: {count} days',
         deleteConfirm: 'Are you sure you want to delete this event?',
       },
       settings: {

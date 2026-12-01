@@ -10,7 +10,7 @@ export const LimitModal: React.FC = () => {
   if (activeModal !== 'limit') return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-in fade-in duration-150">
       <div className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-md w-full rounded-2xl p-6 space-y-4 text-center relative shadow-2xl text-[var(--text-primary)]">
         <button
           onClick={closeModal}
@@ -20,8 +20,8 @@ export const LimitModal: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="w-12 h-12 bg-[#242527] text-[#FDD663] border border-[var(--border-subtle)] rounded-2xl flex items-center justify-center mx-auto shadow-sm">
-          <Lock className="w-5 h-5" />
+        <div className="w-10 h-10 bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-center mx-auto">
+          <Lock className="w-4 h-4" strokeWidth={1.5} />
         </div>
 
         <div className="space-y-1">
