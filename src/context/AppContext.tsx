@@ -1,5 +1,5 @@
 import { usePreferences } from './PreferencesContext';
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type {
   CalendarEvent,
   TaskItem,
@@ -25,7 +25,9 @@ import { taskApi } from '../api/taskApi';
 import { eventFromDto, eventPayload, routineFromDto, taskFromDto, priorityNumber } from '../api/calendarMapping';
 import { noteApi } from '../api/noteApi';
 import { categoryApi } from '../api/categoryApi';
-import { syncHubClient } from '../services/syncHubClient';
+import { syncHubClient, type SyncHubState } from '../services/syncHubClient';
+
+export type SyncStatus = 'disconnected' | 'connected_syncing' | 'connected_error' | 'synced';
 
 interface AppContextType {
   // Calendar & Events
@@ -39,7 +41,14 @@ interface AppContextType {
   searchQuery: string;
   activeEventId: number | null;
   activeEditItem: { id: number, type: 'task' | 'event' } | null;
-  addEvent: (event: Omit<CalendarEvent, 'id'>) => Promise<boolean>;
+  addEvent: (
+    event: Omit<CalendarEvent, 'id'>,
+    options?: {
+      clientRequestId?: string;
+      payloadOverride?: ReturnType<typeof eventPayload>;
+      rethrow?: boolean;
+    }
+  ) => Promise<boolean>;
   updateEvent: (id: number, updated: Partial<CalendarEvent>) => Promise<boolean>;
   deleteEvent: (id: number, deleteAllSeries?: boolean) => void;
   activeRecurringEvent: CalendarEvent | null;
@@ -65,8 +74,10 @@ interface AppContextType {
   connectedFriends: Array<{ id: string; name: string; email: string; avatarBg: string }>;
   selectedFriendIds: string[];
   toggleFriendCalendar: (friendUserId: string) => void;
-  refreshFriends: () => Promise<void>;
+  refreshFriends: () => Promise<boolean>;
   respondToEvent: (eventId: number, status: 'ACCEPTED' | 'DECLINED') => Promise<boolean>;
+  syncStatus: SyncStatus;
+  retrySync: () => Promise<void>;
 
   // Tasks & Subtasks
   tasksData: TaskItem[];
@@ -152,6 +163,13 @@ const mapKeepNoteToDtoChecklist = (items?: NoteChecklistItem[]): any[] | undefin
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentRole, currentUser } = useAuth();
+  const [hubState, setHubState] = useState<SyncHubState>(() => syncHubClient.getState());
+  const [dataSyncState, setDataSyncState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+  const loadSeqRef = useRef(0);
+  const friendsSeqRef = useRef(0);
+  const currentUserIdRef = useRef<string | null>(currentUser?.id ?? null);
+  currentUserIdRef.current = currentUser?.id ?? null;
+  const loadFnRef = useRef<(() => Promise<void>) | null>(null);
 
   // Dynamic real system date initialization
   const now = new Date();
@@ -260,14 +278,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [connectedFriends, setConnectedFriends] = useState<Array<{ id: string; name: string; email: string; avatarBg: string }>>([]);
   const [selectedFriendIds, setSelectedFriendIds] = useState<string[]>([]);
 
-  const refreshFriends = useCallback(async () => {
+  const refreshFriends = useCallback(async (): Promise<boolean> => {
+    const seq = ++friendsSeqRef.current;
     if (!currentUser) {
       setConnectedFriends([]);
       setSelectedFriendIds([]);
-      return;
+      return true;
     }
+    const targetUserId = currentUser.id;
     try {
       const friends = await eventApi.getConnectedFriends();
+      if (friendsSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return false;
       const colors = ['#8AB4F8', '#81C995', '#FDD663', '#F28B82', '#C58AF9', '#78D9EC'];
       const mapped = friends.map((f, i) => ({
         id: (f as any).friendUserId || f.id,
@@ -281,8 +302,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const friendIds = mapped.map((m) => m.id);
       const validSet = new Set(friendIds);
       setSelectedFriendIds((prev) => Array.from(new Set([...prev.filter((id) => validSet.has(id)), ...friendIds])));
+      return true;
     } catch (err) {
       console.warn('Lỗi tải danh sách bạn bè:', err);
+      return false;
     }
   }, [currentUser]);
 
@@ -328,9 +351,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
     const loadFriendEvents = async () => {
       try {
+        const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
         const allShared = await Promise.all(
           validIds.map((fId) =>
-            eventApi.getSharedFriendEvents(fId, selectedYear, selectedMonth + 1)
+            eventApi.getSharedFriendEvents(fId, selectedYear, selectedMonth + 1, timeZoneId)
           )
         );
         if (!active) return;
@@ -355,29 +379,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     let active = true;
+    let needsReconnectReload = false;
+    loadSeqRef.current += 1;
     setTasksData([]); setNotesData([]); setCategories(defaultCategories);
     setConnectedFriends([]); setSelectedFriendIds([]);
     setEventsData(prev => prev.filter(e => e.categoryId === 'holiday' || (currentUser && e.categoryId === 'birthday')));
-    if (!currentUser) { void syncHubClient.stop(); return; }
+    if (!currentUser) {
+      loadFnRef.current = null;
+      setDataSyncState('idle');
+      setHubState('disconnected');
+      void syncHubClient.stop();
+      return;
+    }
+    const targetUserId = currentUser.id;
     const load = async () => {
+      const seq = ++loadSeqRef.current;
+      setDataSyncState('loading');
       try {
+        const friendsPromise = refreshFriends();
         const [events, routines, tasks, notes, cats] = await Promise.all([
           eventApi.getEvents(), routineApi.getRoutines(), taskApi.getTasks(), noteApi.getNotes(), categoryApi.getCategories(),
         ]);
-        if (!active) return;
-        setEventsData(prev => [...prev.filter(e => e.categoryId === 'holiday' || e.categoryId === 'birthday'), ...events.map(eventFromDto), ...routines.map(r => routineFromDto(r, selectedYear, selectedMonth, selectedDay))]);
+        if (!active || loadSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return;
+        setEventsData(prev => [...prev.filter(e => e.categoryId === 'holiday' || e.categoryId === 'birthday' || Boolean(e.isShared)), ...events.map(eventFromDto), ...routines.map(r => routineFromDto(r, selectedYear, selectedMonth, selectedDay))]);
         setTasksData(tasks.filter(t => !t.parentId).map(taskFromDto));
         setNotesData(notes.map(mapDtoToKeepNote));
         setCategories([...defaultCategories, ...cats.filter(c => !defaultCategories.some(d => d.id === c.id))]);
         setCategoryFilters(prev => ({ ...prev, ...Object.fromEntries(cats.map(c => [c.id, true])) }));
-        void refreshFriends();
-      } catch (e) { if (active && (e as { status?: number })?.status !== 401) showToast('Không tải được dữ liệu', e instanceof Error ? e.message : 'Lỗi kết nối', 'error'); }
+        const friendsOk = await friendsPromise;
+        if (!active || loadSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return;
+        if (!friendsOk) {
+          setDataSyncState('error');
+          showToast('Lỗi đồng bộ danh sách bạn bè', 'Dữ liệu cá nhân đã tải xong, nhưng không tải được danh sách bạn bè.', 'error');
+          return;
+        }
+        setDataSyncState('ok');
+      } catch (e) {
+        if (!active || loadSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return;
+        setDataSyncState('error');
+        if ((e as { status?: number })?.status !== 401) showToast('Không tải được dữ liệu', e instanceof Error ? e.message : 'Lỗi kết nối', 'error');
+      }
     };
-    void load(); void syncHubClient.start();
-    const unsubData = syncHubClient.onDataChanged(() => { void load(); void refreshFriends(); });
+    loadFnRef.current = load;
+    const unsubState = syncHubClient.onStateChange((nextState) => {
+      if (!active || currentUserIdRef.current !== targetUserId) return;
+      setHubState(nextState);
+      if (nextState === 'reconnecting' || nextState === 'disconnected') {
+        needsReconnectReload = true;
+      } else if (nextState === 'connected' && needsReconnectReload) {
+        needsReconnectReload = false;
+        void load();
+      }
+    });
+    const unsubData = syncHubClient.onDataChanged(() => { void load(); });
     const unsubNotif = syncHubClient.onNotificationReceived(n => showToast(n.title, n.message, 'info'));
-    return () => { active = false; unsubData(); unsubNotif(); void syncHubClient.stop(); };
-  }, [currentUser?.id, selectedYear, selectedMonth, selectedDay]);
+    void load();
+    void syncHubClient.start();
+    return () => {
+      active = false;
+      loadFnRef.current = null;
+      unsubState();
+      unsubData();
+      unsubNotif();
+      void syncHubClient.stop();
+    };
+  }, [currentUser?.id, selectedYear, selectedMonth, selectedDay, refreshFriends]);
 
   const openRightSidebarTab = (tab: RightSidebarTab) => {
     if (isRightSidebarOpen && rightSidebarTab === tab) {
@@ -493,85 +559,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     closeModal();
   };
 
-  const addEvent = async (newEvent: Omit<CalendarEvent, 'id'>): Promise<boolean> => {
+  const addEvent = async (
+    newEvent: Omit<CalendarEvent, 'id'>,
+    options?: {
+      clientRequestId?: string;
+      payloadOverride?: ReturnType<typeof eventPayload>;
+      rethrow?: boolean;
+    }
+  ): Promise<boolean> => {
     if (newEvent.type === 'routine') return saveRoutine(newEvent);
     const year = newEvent.year || selectedYear;
     const month = newEvent.month !== undefined ? newEvent.month : selectedMonth;
-    const baseDay = newEvent.day || selectedDay;
-    const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
-
-    const newEventsToAdd: CalendarEvent[] = [];
-    const freq = (newEvent.frequency || '').toLowerCase();
-    const generatedSeriesId = 'series_' + Date.now();
-
-    // Recurrence Engine: Generate for matching days in month
-    if (freq.includes('hàng ngày') || freq.includes('daily')) {
-      for (let d = baseDay; d <= daysInCurrentMonth; d++) {
-        newEventsToAdd.push({
-          ...newEvent,
-          id: Date.now() + d * 10,
-          seriesId: generatedSeriesId,
-          year,
-          month,
-          day: d,
-        });
-      }
-    } else if (freq.includes('thứ 2') || freq.includes('weekday') || freq.includes('mon - fri') || freq.includes('tuần (thứ 2')) {
-      for (let d = 1; d <= daysInCurrentMonth; d++) {
-        const dayOfWeek = new Date(year, month, d).getDay();
-        if (dayOfWeek >= 1 && dayOfWeek <= 5) { // Mon to Fri
-          newEventsToAdd.push({
-            ...newEvent,
-            id: Date.now() + d * 10,
-            seriesId: generatedSeriesId,
-            year,
-            month,
-            day: d,
-          });
-        }
-      }
-    } else if (freq.includes('hàng tuần') || freq.includes('weekly')) {
-      const targetDayOfWeek = new Date(year, month, baseDay).getDay();
-      for (let d = 1; d <= daysInCurrentMonth; d++) {
-        if (new Date(year, month, d).getDay() === targetDayOfWeek) {
-          newEventsToAdd.push({
-            ...newEvent,
-            id: Date.now() + d * 10,
-            seriesId: generatedSeriesId,
-            year,
-            month,
-            day: d,
-          });
-        }
-      }
-    } else if (freq.includes('3 ngày') || freq.includes('3 days') || freq.includes('interval')) {
-      for (let d = baseDay; d <= daysInCurrentMonth; d += 3) {
-        newEventsToAdd.push({
-          ...newEvent,
-          id: Date.now() + d * 10,
-          seriesId: generatedSeriesId,
-          year,
-          month,
-          day: d,
-        });
-      }
-    } else {
-      newEventsToAdd.push({
-        ...newEvent,
-        id: Date.now(),
-        year,
-        month,
-        day: baseDay,
-      });
-    }
+    const day = newEvent.day || selectedDay;
 
     try {
-      for (const item of newEventsToAdd) {
-        const saved = eventFromDto(await eventApi.createEvent(eventPayload(item)));
+      const payload = options?.payloadOverride ?? eventPayload({
+        ...newEvent,
+        year,
+        month,
+        day,
+      });
+      const savedDto = await eventApi.createEvent({
+        ...payload,
+        clientRequestId: options?.clientRequestId,
+      });
+      if (loadFnRef.current) {
+        await loadFnRef.current();
+      } else {
+        const saved = eventFromDto(savedDto);
         setEventsData(prev => [saved, ...prev.filter(e => e.backendId !== saved.backendId)]);
       }
       return true;
-    } catch (e) { reportError(e); return false; }
+    } catch (e) {
+      reportError(e);
+      if (options?.rethrow) throw e;
+      return false;
+    }
   };
 
   const saveRoutine = async (event: Omit<CalendarEvent, 'id'>): Promise<boolean> => {
@@ -586,12 +609,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
   const deleteEvent = async (id: number, deleteAllSeries = false) => {
     const target = eventsData.find(e => e.id === id); if (!target?.backendId) return;
-    const targets = deleteAllSeries && target.seriesId ? eventsData.filter(e => e.seriesId === target.seriesId) : [target];
     try {
-      for (const e of targets) {
-        if (!e.backendId) continue;
-        if (e.type === 'routine') await routineApi.deleteRoutine(e.backendId); else await eventApi.deleteEvent(e.backendId);
-        setEventsData(prev => prev.filter(item => item.id !== e.id));
+      if (target.type === 'routine') {
+        await routineApi.deleteRoutine(target.backendId);
+        setEventsData(prev => prev.filter(item => item.id !== target.id));
+        return;
+      }
+      const deleteSeries = deleteAllSeries && Boolean(target.seriesId);
+      await eventApi.deleteEvent(target.backendId, deleteSeries);
+      if (deleteSeries) {
+        setEventsData(prev => prev.filter(item => item.seriesId !== target.seriesId));
+      } else {
+        setEventsData(prev => prev.filter(item => item.id !== target.id));
       }
     } catch (e) { reportError(e); }
   };
@@ -719,12 +748,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const triggerPremiumFeature = (featureName: string) => {
-    if (currentRole === 'PREMIUM' || currentRole === 'TRIAL') {
+    if (currentRole === 'PREMIUM_USER') {
       showToast('Tính năng VIP', `[${featureName}] đang hoạt động bình thường.`, 'success');
     } else {
       openModal('limit');
     }
   };
+
+  const syncStatus: SyncStatus =
+    hubState === 'disconnected'
+      ? 'disconnected'
+      : hubState === 'connecting' || hubState === 'reconnecting' || dataSyncState === 'loading' || dataSyncState === 'idle'
+        ? 'connected_syncing'
+        : dataSyncState === 'error'
+          ? 'connected_error'
+          : 'synced';
+
+  const retrySync = useCallback(async () => {
+    await syncHubClient.start();
+    if (loadFnRef.current) {
+      await loadFnRef.current();
+    }
+  }, []);
 
   return (
     <AppContext.Provider
@@ -799,6 +844,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleFriendCalendar,
         refreshFriends,
         respondToEvent,
+        syncStatus,
+        retrySync,
       }}
     >
       {children}

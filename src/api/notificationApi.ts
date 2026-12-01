@@ -6,6 +6,7 @@ export interface UserNotificationDto {
   content: string;
   type: string;
   actionUrl?: string;
+  imageUrl?: string;
   isRead: boolean;
   createdAt: string;
 }

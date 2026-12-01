@@ -1,6 +1,38 @@
 import { apiClient } from './apiClient';
 import type { SubscriptionPlanDto } from '../types';
 
+export interface PricingPreviewDto {
+  planId: string;
+  planName: string;
+  durationMonths: number;
+  originalAmount: number;
+  campaignId?: string | null;
+  campaignTitle?: string | null;
+  campaignDiscount: number;
+  couponId?: string | null;
+  couponCode?: string | null;
+  couponDiscount: number;
+  appliedDiscountSource: 'NONE' | 'CAMPAIGN' | 'COUPON';
+  discountAmount: number;
+  finalAmount: number;
+  couponApplied: boolean;
+  message: string;
+}
+
+export interface UpgradeOrderDto {
+  message: string;
+  transactionCode: string;
+  status: string;
+  amount: number;
+  finalAmount: number;
+  originalAmount: number;
+  discountAmount: number;
+  durationMonths: number;
+  appliedSource: string;
+  expiresAt?: string | null;
+  vietQrUrl?: string | null;
+}
+
 export interface ApplyCouponResult {
   code: string;
   discountValue: number;
@@ -13,15 +45,36 @@ export const subscriptionApi = {
   getPlans() {
     return apiClient.get<SubscriptionPlanDto[]>('/user/subscriptions/plans');
   },
-  applyCoupon(code: string, amount: number) {
-    return apiClient.post<ApplyCouponResult>('/user/subscriptions/apply-coupon', { code, amount });
-  },
-  upgrade(planId: string, couponCode?: string, gateway: number = 3) {
-    return apiClient.post<{ message: string; transactionCode: string; status: string; amount: number; vietQrUrl: string }>('/user/subscriptions/upgrade', {
+  preview(planId: string, couponCode?: string) {
+    return apiClient.post<PricingPreviewDto>('/user/subscriptions/preview', {
       planId,
-      couponCode,
-      gateway,
+      couponCode: couponCode?.trim() || undefined,
     });
+  },
+  applyCoupon(code: string, amount: number, planId?: string) {
+    return apiClient.post<ApplyCouponResult>('/user/subscriptions/apply-coupon', { code, amount, planId });
+  },
+  upgrade(
+    planId: string,
+    couponCode?: string,
+    gateway: number = 3,
+    opts?: { clientRequestId?: string; expectedFinalAmount?: number; expectedDurationMonths?: number }
+  ) {
+    return apiClient.request<UpgradeOrderDto>('/user/subscriptions/upgrade', {
+      method: 'POST',
+      headers: { 'X-Checkout-Version': '2' },
+      body: JSON.stringify({
+        planId,
+        couponCode: couponCode?.trim() || undefined,
+        gateway,
+        clientRequestId: opts?.clientRequestId,
+        expectedFinalAmount: opts?.expectedFinalAmount,
+        expectedDurationMonths: opts?.expectedDurationMonths,
+      }),
+    });
+  },
+  cancelTransaction(code: string) {
+    return apiClient.post<{ message: string }>(`/user/subscriptions/transactions/${encodeURIComponent(code)}/cancel`, {});
   },
   getMySubscription() {
     return apiClient.get<{
@@ -37,9 +90,12 @@ export const subscriptionApi = {
     return apiClient.get<{
       transactionCode: string;
       status: string;
+      reconciliationStatus?: string;
       planName?: string;
       finalAmount: number;
+      expiresAt?: string | null;
+      isExpired?: boolean;
       isSuccess: boolean;
-    }>(`/user/subscriptions/transactions/${code}/status`);
+    }>(`/user/subscriptions/transactions/${encodeURIComponent(code)}/status`);
   },
 };

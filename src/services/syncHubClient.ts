@@ -15,23 +15,66 @@ export interface UserNotificationEvent {
   message: string;
   type: string;
   actionUrl?: string;
+  imageUrl?: string;
   createdAt: string;
 }
 
+export type SyncHubState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+
 type DataChangeHandler = (event: DataChangeEvent) => void;
 type NotificationHandler = (event: UserNotificationEvent) => void;
+type StateChangeHandler = (state: SyncHubState) => void;
 
 class SyncHubService {
   private connection: signalR.HubConnection | null = null;
+  private state: SyncHubState = 'disconnected';
+  private startPromise: Promise<void> | null = null;
+  private opGen = 0;
   private dataChangeListeners: Set<DataChangeHandler> = new Set();
   private notificationListeners: Set<NotificationHandler> = new Set();
+  private stateChangeListeners: Set<StateChangeHandler> = new Set();
+
+  public getState(): SyncHubState {
+    return this.state;
+  }
+
+  private setState(next: SyncHubState): void {
+    if (this.state === next) return;
+    this.state = next;
+    this.stateChangeListeners.forEach((listener) => {
+      try {
+        listener(next);
+      } catch (e) {
+        console.error('[SyncHub] Error in stateChange listener', e);
+      }
+    });
+  }
 
   public async start(): Promise<void> {
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      this.setState('connected');
       return;
     }
+    if (this.startPromise) {
+      return this.startPromise;
+    }
 
-    this.connection = new signalR.HubConnectionBuilder()
+    const gen = ++this.opGen;
+
+    if (this.connection) {
+      const prevConn = this.connection;
+      this.connection = null;
+      try {
+        await prevConn.stop();
+      } catch {
+        // ignore stop error before rebuild
+      }
+      if (this.opGen !== gen) return;
+    }
+
+    this.setState('connecting');
+
+    const conn = new signalR.HubConnectionBuilder()
       .withUrl(SYNC_HUB_URL, {
         withCredentials: true,
       })
@@ -39,7 +82,22 @@ class SyncHubService {
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
-    this.connection.on('OnDataChanged', (payload: { entity: string; action: string; entityId: string; timestamp: string }) => {
+    conn.onreconnecting(() => {
+      if (this.connection === conn && this.opGen === gen) this.setState('reconnecting');
+    });
+
+    conn.onreconnected(() => {
+      if (this.connection === conn && this.opGen === gen) this.setState('connected');
+    });
+
+    conn.onclose(() => {
+      if (this.connection === conn && this.opGen === gen) {
+        this.connection = null;
+        this.setState('disconnected');
+      }
+    });
+
+    conn.on('OnDataChanged', (payload: { entity: string; action: string; entityId: string; timestamp: string }) => {
       const event: DataChangeEvent = { ...payload, entityType: payload.entity, data: { id: payload.entityId } };
       this.dataChangeListeners.forEach((listener) => {
         try {
@@ -50,7 +108,7 @@ class SyncHubService {
       });
     });
 
-    this.connection.on('OnNotificationReceived', (payload: UserNotificationEvent & { content?: string }) => {
+    conn.on('OnNotificationReceived', (payload: UserNotificationEvent & { content?: string }) => {
       const event = { ...payload, message: payload.content || payload.message };
       this.notificationListeners.forEach((listener) => {
         try {
@@ -61,18 +119,48 @@ class SyncHubService {
       });
     });
 
-    try {
-      await this.connection.start();
-    } catch (err) {
-      console.warn('[SyncHub] Could not establish connection:', err);
-    }
+    this.connection = conn;
+    this.startPromise = (async () => {
+      try {
+        await conn.start();
+        if (this.connection === conn && this.opGen === gen) {
+          this.setState('connected');
+        }
+      } catch (err) {
+        console.warn('[SyncHub] Could not establish connection:', err);
+        if (this.connection === conn && this.opGen === gen) {
+          this.connection = null;
+          this.setState('disconnected');
+        }
+      } finally {
+        if (this.opGen === gen) {
+          this.startPromise = null;
+        }
+      }
+    })();
+
+    return this.startPromise;
   }
 
   public async stop(): Promise<void> {
-    if (this.connection) {
-      await this.connection.stop();
-      this.connection = null;
+    const gen = ++this.opGen;
+    this.startPromise = null;
+    const conn = this.connection;
+    this.connection = null;
+    if (conn) {
+      try {
+        await conn.stop();
+      } catch {
+        // ignore
+      }
     }
+    if (this.opGen !== gen) return;
+    this.setState('disconnected');
+  }
+
+  public onStateChange(handler: StateChangeHandler): () => void {
+    this.stateChangeListeners.add(handler);
+    return () => this.stateChangeListeners.delete(handler);
   }
 
   public onDataChanged(handler: DataChangeHandler): () => void {

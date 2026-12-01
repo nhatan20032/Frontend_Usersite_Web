@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -32,6 +32,8 @@ export const LeftSidebar: React.FC = () => {
     connectedFriends,
     selectedFriendIds,
     toggleFriendCalendar,
+    syncStatus,
+    retrySync,
   } = useApp();
   const { t, language } = useLanguage();
 
@@ -367,12 +369,38 @@ export const LeftSidebar: React.FC = () => {
 
       {/* 4. Sync / Plan Status Footer */}
       <div className="pt-2 border-t border-[var(--border-grid)] text-[11px] text-[var(--text-muted)] flex items-center justify-between shrink-0 px-1">
-        <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#81C995]"></span>
-          <span>{language === 'vi' ? 'Đã đồng bộ' : 'Synced'}</span>
+        <span className="flex items-center gap-1.5" data-testid="sync-status">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              syncStatus === 'synced'
+                ? 'bg-[#81C995]'
+                : syncStatus === 'connected_syncing'
+                  ? 'bg-[#FDD663]'
+                  : 'bg-[#F28B82]'
+            }`}
+          />
+          <span>
+            {syncStatus === 'synced'
+              ? (language === 'vi' ? 'Đã đồng bộ' : 'Synced')
+              : syncStatus === 'connected_syncing'
+                ? (language === 'vi' ? 'Đã kết nối · Đang đồng bộ...' : 'Connected · Syncing...')
+                : syncStatus === 'connected_error'
+                  ? (language === 'vi' ? 'Đã kết nối · Lỗi đồng bộ' : 'Connected · Sync error')
+                  : (language === 'vi' ? 'Mất kết nối' : 'Disconnected')}
+          </span>
+          {(syncStatus === 'disconnected' || syncStatus === 'connected_error') && (
+            <button
+              type="button"
+              onClick={() => void retrySync()}
+              data-testid="sync-retry-btn"
+              className="ml-1 text-[10px] font-medium text-[var(--google-blue)] hover:underline cursor-pointer"
+            >
+              {language === 'vi' ? 'Thử lại' : 'Retry'}
+            </button>
+          )}
         </span>
-        <span className="font-medium text-[var(--text-secondary)]">
-          {currentRole === 'FREE' ? 'FREE' : 'PRO'}
+        <span className="font-medium text-[var(--text-secondary)]" data-testid="plan-badge">
+          {currentRole === 'FREE_USER' ? 'FREE' : 'PRO'}
         </span>
       </div>
     </aside>

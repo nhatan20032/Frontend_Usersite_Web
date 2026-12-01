@@ -70,11 +70,8 @@ export const DayInspectorDrawer: React.FC = () => {
 
   const handleDeleteItem = (targetEvent: CalendarEvent) => {
     const isRecurring = Boolean(targetEvent.seriesId || (targetEvent.frequency && targetEvent.frequency !== 'Một lần'));
-    const sameCount = targetEvent.seriesId
-      ? eventsData.filter((e) => e.seriesId === targetEvent.seriesId).length
-      : eventsData.filter((e) => e.title === targetEvent.title && e.type === targetEvent.type).length;
 
-    if (isRecurring && sameCount > 1) {
+    if (isRecurring) {
       openRecurringModal(targetEvent, 'delete');
     } else {
       deleteEvent(Number(targetEvent.id));

@@ -17,6 +17,28 @@ export const taskFromDto = (t: TaskDto): TaskItem => ({
   completed: t.status === 1, categoryId: t.categoryId, colorTag: t.colorTag, reminders: t.reminderMinutesBefore == null ? undefined : `${t.reminderMinutesBefore}m`,
   subtasks: (t.subTasks || []).map(s => ({ id: uiId(s.id), backendId: s.id, title: s.title, completed: s.status === 1 })),
 });
+export const recurrenceRuleFromFrequency = (frequency?: string): string | undefined => {
+  if (!frequency) return undefined;
+  const f = frequency.trim().toLowerCase();
+  if (f.includes('hàng ngày') || f.includes('daily')) return 'DAILY';
+  if (f.includes('thứ 2') || f.includes('weekday') || f.includes('mon - fri') || f.includes('trong tuần')) return 'WEEKDAYS';
+  if (f.includes('hàng tuần') || f.includes('weekly')) return 'WEEKLY';
+  if (f.includes('3 ngày') || f.includes('3 days') || f.includes('interval')) return 'INTERVAL_3';
+  if (f.includes('hàng tháng') || f.includes('monthly')) return 'MONTHLY';
+  return undefined;
+};
+
+export const frequencyFromRecurrenceRule = (rule?: string): string | undefined => {
+  switch (rule?.trim().toUpperCase()) {
+    case 'DAILY': return 'Hàng ngày';
+    case 'WEEKDAYS': return 'Trong tuần (Thứ 2 - Thứ 6)';
+    case 'WEEKLY': return 'Hàng tuần';
+    case 'INTERVAL_3': return 'Mỗi 3 ngày';
+    case 'MONTHLY': return 'Hàng tháng';
+    default: return undefined;
+  }
+};
+
 export const eventFromDto = (e: EventDto): CalendarEvent => {
   const start = new Date(e.startTime);
   return { id: uiId(e.id), backendId: e.id, type: 'event', title: e.title,
@@ -25,6 +47,7 @@ export const eventFromDto = (e: EventDto): CalendarEvent => {
     categoryId: e.categoryId, attendees: e.attendees, status: e.availabilityStatus, reminderMinutesBefore: e.alertTime ? Math.round((start.getTime() - new Date(e.alertTime).getTime()) / 60000) : undefined,
     alertTime: e.alertTime ? new Date(e.alertTime).toLocaleString() : undefined,
     location: e.locationText, description: e.description, colorTag: e.colorTag, seriesId: e.seriesId,
+    frequency: frequencyFromRecurrenceRule(e.recurrenceRule),
     visibility: e.visibility, isMasked: e.isMasked, ownerId: e.ownerId, ownerName: e.ownerName, isShared: !!e.ownerId,
     attendeeResponses: e.attendeeResponses, isInvited: e.isInvited, myResponseStatus: e.myResponseStatus,
     organizerEmail: e.organizerEmail, organizerName: e.organizerName,
@@ -46,5 +69,22 @@ export const eventPayload = (e: Omit<CalendarEvent, 'id'>) => {
   const start = dateAt(e.time);
   const end = e.endTime ? dateAt(e.endTime) : new Date(start.getTime() + 3600000);
   if (end <= start) throw new Error('Giờ kết thúc phải sau giờ bắt đầu');
-  return { title: e.title, description: e.description, locationText: e.location, startTime: start.toISOString(), endTime: end.toISOString(), colorTag: e.colorTag, seriesId: e.seriesId, categoryId: e.categoryId, attendees: e.attendees, priority: priorityNumber(e.priority), availabilityStatus: e.status, reminderMinutesBefore: e.reminderMinutesBefore, visibility: e.visibility || 'private' };
+  const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return {
+    title: e.title,
+    description: e.description,
+    locationText: e.location,
+    startTime: start.toISOString(),
+    endTime: end.toISOString(),
+    recurrenceRule: recurrenceRuleFromFrequency(e.frequency),
+    timeZoneId,
+    colorTag: e.colorTag,
+    seriesId: e.seriesId,
+    categoryId: e.categoryId,
+    attendees: e.attendees,
+    priority: priorityNumber(e.priority),
+    availabilityStatus: e.status,
+    reminderMinutesBefore: e.reminderMinutesBefore,
+    visibility: e.visibility || 'private',
+  };
 };

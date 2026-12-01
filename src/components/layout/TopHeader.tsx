@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -47,47 +47,110 @@ export const TopHeader: React.FC = () => {
     type: string;
     title: string;
     desc: string;
+    imageUrl?: string;
     time: string;
     read: boolean;
   }>>([]);
+  const notifSeqRef = useRef(0);
+  const pendingMutationsRef = useRef(0);
+  const mutationEpochRef = useRef(0);
+  const inFlightSignalRRef = useRef<Map<number, typeof notifications>>(new Map());
+  const currentUserIdRef = useRef<string | null>(currentUser?.id ?? null);
+  currentUserIdRef.current = currentUser?.id ?? null;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const lastVisibilityFetchRef = useRef(0);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  const loadNotifications = useCallback(async () => {
+    const targetUserId = currentUserIdRef.current;
+    if (!targetUserId) return;
+    const seq = ++notifSeqRef.current;
+    const startMutationEpoch = mutationEpochRef.current;
+    inFlightSignalRRef.current.set(seq, []);
+    try {
+      const res = await notificationApi.getNotifications({ page: 1, pageSize: 20 });
+      const arrivedDuringFetch = inFlightSignalRRef.current.get(seq) ?? [];
+      inFlightSignalRRef.current.delete(seq);
+      if (
+        notifSeqRef.current !== seq ||
+        currentUserIdRef.current !== targetUserId ||
+        pendingMutationsRef.current > 0 ||
+        mutationEpochRef.current !== startMutationEpoch
+      ) {
+        return;
+      }
+      if (res?.data) {
+        const fetched = res.data.map((item) => ({
+          id: item.id,
+          type: item.type || 'info',
+          title: item.title,
+          desc: item.content || item.title,
+          imageUrl: item.imageUrl,
+          time: new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          read: item.isRead,
+        }));
+        const seen = new Set(fetched.map((f) => f.id));
+        const extraRealtime = arrivedDuringFetch.filter((r) => !seen.has(r.id));
+        setNotifications([...extraRealtime, ...fetched]);
+      }
+    } catch (e) {
+      inFlightSignalRRef.current.delete(seq);
+      if (notifSeqRef.current === seq && currentUserIdRef.current === targetUserId) {
+        showToastRef.current('Lỗi thông báo', (e as Error).message, 'error');
+      }
+    }
+  }, []);
+
   useEffect(() => {
+    notifSeqRef.current += 1;
+    inFlightSignalRRef.current.clear();
     setNotifications([]);
     if (!currentUser) return;
 
-    notificationApi.getNotifications({ page: 1, pageSize: 20 }).then((res) => {
-      if (res?.data) {
-        setNotifications(
-          res.data.map((item) => ({
-            id: item.id,
-            type: item.type || 'info',
-            title: item.title,
-            desc: item.content || item.title,
-            time: new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            read: item.isRead,
-          }))
-        );
-      }
-    }).catch((e: Error) => showToast('Lỗi thông báo', e.message, 'error'));
+    void loadNotifications();
 
-    const unsub = syncHubClient.onNotificationReceived((evt) => {
-      setNotifications((prev) => [
-        {
-          id: evt.id,
-          type: evt.type || 'info',
-          title: evt.title,
-          desc: evt.message,
-          time: 'Vừa xong',
-          read: false,
-        },
-        ...prev,
-      ]);
+    let sawDisconnected = false;
+    const unsubState = syncHubClient.onStateChange((state) => {
+      if (state === 'disconnected' || state === 'reconnecting') {
+        sawDisconnected = true;
+      } else if (state === 'connected' && sawDisconnected) {
+        sawDisconnected = false;
+        void loadNotifications();
+      }
     });
 
-    return () => unsub();
-  }, [currentUser]);
+    const unsub = syncHubClient.onNotificationReceived((evt) => {
+      const item = {
+        id: evt.id,
+        type: evt.type || 'info',
+        title: evt.title,
+        desc: evt.message,
+        imageUrl: evt.imageUrl,
+        time: 'Vừa xong',
+        read: false,
+      };
+      for (const list of inFlightSignalRRef.current.values()) {
+        if (!list.some((n) => n.id === item.id)) list.unshift(item);
+      }
+      setNotifications((prev) => (prev.some((n) => n.id === item.id) ? prev : [item, ...prev]));
+    });
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastVisibilityFetchRef.current >= 30_000) {
+        lastVisibilityFetchRef.current = Date.now();
+        void loadNotifications();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      unsubState();
+      unsub();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [currentUser?.id, loadNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -101,22 +164,42 @@ export const TopHeader: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isNotifOpen]);
 
-  const markAllAsRead = async () => {
-    try { await notificationApi.markAllAsRead(); setNotifications(prev => prev.map(n => ({ ...n, read: true }))); }
-    catch (e) { showToast('Không thể đánh dấu đã đọc', (e as Error).message, 'error'); }
-  };
-  const handleReadNotification = async (id: string) => {
-    try { await notificationApi.markAsRead(id); setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n)); }
-    catch (e) { showToast('Không thể đánh dấu đã đọc', (e as Error).message, 'error'); }
-  };
-  const clearAllNotifications = async () => {
+  const runNotifMutation = async (fn: () => Promise<void>, errorTitle: string) => {
+    pendingMutationsRef.current += 1;
+    notifSeqRef.current += 1;
+    inFlightSignalRRef.current.clear();
     try {
+      await fn();
+    } catch (e) {
+      showToastRef.current(errorTitle, (e as Error).message, 'error');
+    } finally {
+      pendingMutationsRef.current = Math.max(0, pendingMutationsRef.current - 1);
+      mutationEpochRef.current += 1;
+      if (pendingMutationsRef.current === 0) {
+        void loadNotifications();
+      }
+    }
+  };
+
+  const markAllAsRead = () =>
+    runNotifMutation(async () => {
+      await notificationApi.markAllAsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    }, 'Không thể đánh dấu đã đọc');
+
+  const handleReadNotification = (id: string) =>
+    runNotifMutation(async () => {
+      await notificationApi.markAsRead(id);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    }, 'Không thể đánh dấu đã đọc');
+
+  const clearAllNotifications = () =>
+    runNotifMutation(async () => {
       for (const n of notifications) {
         await notificationApi.deleteNotification(n.id);
         setNotifications(prev => prev.filter(item => item.id !== n.id));
       }
-    } catch (e) { showToast('Không thể xóa thông báo', (e as Error).message, 'error'); }
-  };
+    }, 'Không thể xóa thông báo');
 
   return (
     <header
@@ -282,7 +365,11 @@ export const TopHeader: React.FC = () => {
         {/* Notification Center Bell */}
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => setIsNotifOpen((prev) => !prev)}
+            onClick={() => {
+              const next = !isNotifOpen;
+              setIsNotifOpen(next);
+              if (next) void loadNotifications();
+            }}
             className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer relative"
             title="Trung tâm thông báo"
           >
@@ -346,6 +433,13 @@ export const TopHeader: React.FC = () => {
                         <span className="text-[11px] text-[var(--text-muted)] font-mono shrink-0">{n.time}</span>
                       </div>
                       <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{n.desc}</p>
+                      {n.imageUrl && (
+                        <img
+                          src={n.imageUrl}
+                          alt={n.title}
+                          className="w-full max-h-28 object-cover rounded-md mt-1 border border-[var(--border-grid)]"
+                        />
+                      )}
                     </div>
                   ))
                 )}

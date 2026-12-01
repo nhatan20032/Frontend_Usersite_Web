@@ -26,6 +26,10 @@ export interface EventDto {
   myResponseStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   organizerEmail?: string;
   organizerName?: string;
+  occurrenceCount?: number;
+  replayed?: boolean;
+  isDeleted?: boolean;
+  deletedAt?: string;
 }
 
 export interface FreeBusySlotDto {
@@ -51,8 +55,8 @@ export interface ConnectedFriendDto {
 }
 
 export const eventApi = {
-  getEvents(year?: number, month?: number) {
-    return apiClient.get<EventDto[]>('/user/events', { year, month });
+  getEvents(year?: number, month?: number, timeZoneId?: string) {
+    return apiClient.get<EventDto[]>('/user/events', { year, month, timeZoneId });
   },
   createEvent(data: {
     title: string;
@@ -71,14 +75,16 @@ export const eventApi = {
     priority?: number;
     availabilityStatus?: string;
     reminderMinutesBefore?: number;
+    timeZoneId?: string;
+    clientRequestId?: string;
   }) {
     return apiClient.post<EventDto>('/user/events', data);
   },
   updateEvent(id: string, data: any) {
     return apiClient.put<EventDto>(`/user/events/${id}`, data);
   },
-  deleteEvent(id: string) {
-    return apiClient.delete<{ message: string }>(`/user/events/${id}`);
+  deleteEvent(id: string, deleteAllSeries = false) {
+    return apiClient.delete<{ message: string }>(`/user/events/${id}${deleteAllSeries ? '?deleteAllSeries=true' : ''}`);
   },
   configureTravelAlert(id: string, alertMinutesBefore: number) {
     return apiClient.post<{ eventId: string; alertTime: string; travelEstimate: string; message: string }>(
@@ -89,8 +95,8 @@ export const eventApi = {
   getConnectedFriends() {
     return apiClient.get<ConnectedFriendDto[]>('/user/events/friends');
   },
-  getSharedFriendEvents(friendUserId: string, year?: number, month?: number) {
-    return apiClient.get<EventDto[]>('/user/events/shared', { friendUserId, year, month });
+  getSharedFriendEvents(friendUserId: string, year?: number, month?: number, timeZoneId?: string) {
+    return apiClient.get<EventDto[]>('/user/events/shared', { friendUserId, year, month, timeZoneId });
   },
   getFreeBusy(emails: string[], date: string) {
     return apiClient.get<FreeBusyUserDto[]>('/user/events/free-busy', {

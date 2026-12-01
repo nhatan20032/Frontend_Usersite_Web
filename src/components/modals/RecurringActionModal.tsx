@@ -10,16 +10,11 @@ export const RecurringActionModal: React.FC = () => {
     closeRecurringModal,
     closeDayInspector,
     deleteEvent,
-    eventsData,
   } = useApp();
 
   const [deleteScope, setDeleteScope] = useState<'single' | 'all'>('all');
 
   if (activeModal !== 'recurring-action' || !activeRecurringEvent) return null;
-
-  const sameSeriesCount = activeRecurringEvent.seriesId
-    ? eventsData.filter((e) => e.seriesId === activeRecurringEvent.seriesId).length
-    : eventsData.filter((e) => e.title === activeRecurringEvent.title && e.type === activeRecurringEvent.type).length;
 
   const handleConfirm = () => {
     if (recurringActionType === 'delete') {
@@ -110,12 +105,9 @@ export const RecurringActionModal: React.FC = () => {
             <div>
               <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                 <span>Tất cả sự kiện trong chuỗi</span>
-                <span className="text-[11px] bg-[var(--surface-container-high)] text-rose-400 border border-[var(--border-subtle)] px-2 py-0.5 rounded-full font-semibold">
-                  {sameSeriesCount} ngày
-                </span>
               </div>
               <div className="text-[11px] text-[var(--text-secondary)] font-normal">
-                Dọn dẹp và xóa toàn bộ tất cả các ngày lặp lại của sự kiện này trong lịch.
+                Xóa toàn bộ các buổi lặp lại trong chuỗi này (bao gồm cả các tháng khác).
               </div>
             </div>
           </label>

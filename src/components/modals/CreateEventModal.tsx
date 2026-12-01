@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Priority } from '../../types';
 import { eventApi } from '../../api/eventApi';
 import type { FreeBusyUserDto } from '../../api/eventApi';
+import { eventPayload } from '../../api/calendarMapping';
 import { Select } from '../ui/Select';
 import { Input } from '../ui/Input';
 import { DatePicker } from '../ui/DatePicker';
@@ -105,6 +106,24 @@ export const CreateEventModal: React.FC = () => {
   // Subtasks State for Task Tab
   const [subtaskList, setSubtaskList] = useState<string[]>([]);
   const [newSubtaskInput, setNewSubtaskInput] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [pendingSubmission, setPendingSubmission] = useState<{
+    clientRequestId: string;
+    payload: ReturnType<typeof eventPayload>;
+  } | null>(null);
+  const createClientRequestId = () =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `evt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const clientRequestIdRef = useRef<string>(createClientRequestId());
+
+  useEffect(() => {
+    if (activeModal === 'create') {
+      clientRequestIdRef.current = createClientRequestId();
+      setPendingSubmission(null);
+      setIsSubmitting(false);
+    }
+  }, [activeModal]);
 
   useEffect(() => {
     if (activeModal === 'edit' && activeEditItem) {
@@ -380,34 +399,74 @@ export const CreateEventModal: React.FC = () => {
       completed: false,
       location: location.trim() || undefined,
 
-      alertTime: reminder === '30m' ? 'Trước 30 phút' : 'Trước 15 phút',
+      alertTime: reminder === '1d' ? 'Trước 1 ngày' : reminder === '30m' ? 'Trước 30 phút' : reminder === 'none' ? undefined : 'Trước 15 phút',
       frequency: freqText,
       description: description.trim() || undefined,
       attendees: guests,
-      reminderMinutesBefore: reminder === 'none' ? undefined : parseInt(reminder),
+      reminderMinutesBefore: reminder === 'none' ? undefined : reminder === '1d' ? 1440 : parseInt(reminder, 10),
       colorTag: selectedColor,
       categoryId: selectedCategory || 'event',
       status,
       visibility,
     };
 
+    if (isSubmitting) return;
+
     if (activeModal === 'edit' && activeEditItem) {
-      if (!await updateEvent(activeEditItem.id, eventData)) return;
-      showToast(
-        language === 'vi' ? 'Đã lưu thay đổi' : 'Changes saved',
-        language === 'vi' ? `Đã cập nhật "${title}"` : `Updated "${title}"`,
-        'success'
-      );
-      closeModal();
-    } else {
-      const success = await addEvent(eventData);
-      if (success) {
+      setIsSubmitting(true);
+      try {
+        if (!await updateEvent(activeEditItem.id, eventData)) return;
         showToast(
-          language === 'vi' ? 'Đã lưu lịch trình' : 'Event saved',
-          language === 'vi' ? `Đã thêm "${title}" vào ngày ${selectedDay}/${selectedMonth + 1}` : `Added "${title}" to calendar`,
+          language === 'vi' ? 'Đã lưu thay đổi' : 'Changes saved',
+          language === 'vi' ? `Đã cập nhật "${title}"` : `Updated "${title}"`,
           'success'
         );
         closeModal();
+      } finally {
+        setIsSubmitting(false);
+      }
+    } else {
+      const reqId = pendingSubmission?.clientRequestId ?? clientRequestIdRef.current;
+      let payloadToSend: ReturnType<typeof eventPayload>;
+      try {
+        payloadToSend = pendingSubmission?.payload ?? eventPayload(eventData);
+      } catch (e) {
+        setErrorMsg(e instanceof Error ? e.message : 'Dữ liệu sự kiện không hợp lệ.');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        await addEvent(eventData, {
+          clientRequestId: reqId,
+          payloadOverride: payloadToSend,
+          rethrow: true,
+        });
+        setPendingSubmission(null);
+        clientRequestIdRef.current = createClientRequestId();
+        showToast(
+          language === 'vi' ? 'Đã lưu lịch trình' : 'Event saved',
+          language === 'vi' ? `Đã thêm "${payloadToSend.title}" vào lịch` : `Added "${payloadToSend.title}" to calendar`,
+          'success'
+        );
+        closeModal();
+      } catch (err) {
+        const statusCode = (err as { status?: number })?.status ?? 0;
+        if (statusCode === 0 || statusCode >= 500) {
+          setPendingSubmission({ clientRequestId: reqId, payload: payloadToSend });
+          setErrorMsg(
+            language === 'vi'
+              ? 'Kết quả lưu chưa xác định do lỗi mạng hoặc máy chủ. Vui lòng bấm "Thử lại" để kiểm tra và hoàn tất yêu cầu cũ (khóa sửa/hủy để tránh tạo trùng).'
+              : 'Save status is indeterminate due to network/server error. Click "Retry" with the same request.'
+          );
+        } else {
+          if (statusCode !== 409) {
+            clientRequestIdRef.current = createClientRequestId();
+          }
+          setErrorMsg(err instanceof Error ? err.message : 'Không thể lưu sự kiện.');
+        }
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -415,7 +474,7 @@ export const CreateEventModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-150">
       {/* Click outside backdrop to close */}
-      <div className="absolute inset-0" onClick={closeModal} />
+      <div className="absolute inset-0" onClick={() => { if (!pendingSubmission && !isSubmitting) closeModal(); }} />
 
       {/* Center Stage Floating Popover Modal */}
       <div
@@ -435,9 +494,10 @@ export const CreateEventModal: React.FC = () => {
             </span>
           </div>
           <button
-            onClick={closeModal}
+            disabled={Boolean(pendingSubmission) || isSubmitting}
+            onClick={() => { if (!pendingSubmission && !isSubmitting) closeModal(); }}
             aria-label={language === 'vi' ? 'Đóng' : 'Close'}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title={language === 'vi' ? 'Đóng' : 'Close'}
           >
             <X className="w-4 h-4" />
@@ -452,6 +512,7 @@ export const CreateEventModal: React.FC = () => {
                 {errorMsg}
               </div>
             )}
+            <fieldset disabled={Boolean(pendingSubmission) || isSubmitting} className={pendingSubmission ? 'contents opacity-75 pointer-events-none' : 'contents'}>
             {/* 1. Large Title Input */}
             <div className="relative">
               <Input
@@ -547,20 +608,29 @@ export const CreateEventModal: React.FC = () => {
                   </div>
 
                   {activeTab === 'event' && (
-                    <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
-                      <span>GMT+7 Giờ Đông Dương</span>
-                      <span>•</span>
-                      <Select
-                        value={frequency}
-                        onChange={setFrequency}
-                        options={[
-                          { value: 'none', label: language === 'vi' ? 'Không lặp lại' : 'Does not repeat' },
-                          { value: 'daily', label: language === 'vi' ? 'Hàng ngày' : 'Daily' },
-                          { value: 'weekly', label: language === 'vi' ? 'Hàng tuần' : 'Weekly' },
-                          { value: 'monthly', label: language === 'vi' ? 'Hàng tháng' : 'Monthly' },
-                        ]}
-                        buttonClassName="bg-transparent border-transparent hover:border-[var(--border-subtle)] text-[var(--google-blue)] hover:text-[#A8C7FA] py-0.5 px-1.5 h-auto"
-                      />
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
+                        <span>GMT+7 Giờ Đông Dương</span>
+                        <span>•</span>
+                        <Select
+                          value={frequency}
+                          onChange={setFrequency}
+                          options={[
+                            { value: 'none', label: language === 'vi' ? 'Không lặp lại' : 'Does not repeat' },
+                            { value: 'daily', label: language === 'vi' ? 'Hàng ngày' : 'Daily' },
+                            { value: 'weekly', label: language === 'vi' ? 'Hàng tuần' : 'Weekly' },
+                            { value: 'monthly', label: language === 'vi' ? 'Hàng tháng' : 'Monthly' },
+                          ]}
+                          buttonClassName="bg-transparent border-transparent hover:border-[var(--border-subtle)] text-[var(--google-blue)] hover:text-[#A8C7FA] py-0.5 px-1.5 h-auto"
+                        />
+                      </div>
+                      {frequency === 'monthly' && (
+                        <p className="text-[11px] text-[var(--google-blue)]">
+                          {language === 'vi'
+                            ? 'Lặp hàng tháng trong 12 tháng tới (12 lần, tính cả lần đầu)'
+                            : 'Repeats monthly for 12 occurrences (including the first)'}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -987,6 +1057,7 @@ export const CreateEventModal: React.FC = () => {
                 </div>
               </div>
             </div>
+            </fieldset>
           </div>
 
           {/* Modal Footer Actions */}
@@ -1002,18 +1073,24 @@ export const CreateEventModal: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
+                disabled={Boolean(pendingSubmission) || isSubmitting}
                 onClick={closeModal}
-                className="px-4 py-2 rounded-full text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-subtle)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {language === 'vi' ? 'Hủy' : 'Cancel'}
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 rounded-full bg-[var(--google-blue-primary)] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-md transition-colors cursor-pointer"
+                disabled={isSubmitting}
+                className="px-6 py-2 rounded-full bg-[var(--google-blue-primary)] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {activeModal === 'edit'
-                  ? (language === 'vi' ? 'Lưu thay đổi' : 'Save changes')
-                  : (language === 'vi' ? 'Lưu' : 'Save')}
+                {isSubmitting
+                  ? (language === 'vi' ? 'Đang lưu...' : 'Saving...')
+                  : pendingSubmission
+                    ? (language === 'vi' ? 'Thử lại' : 'Retry')
+                    : activeModal === 'edit'
+                      ? (language === 'vi' ? 'Lưu thay đổi' : 'Save changes')
+                      : (language === 'vi' ? 'Lưu' : 'Save')}
               </button>
             </div>
           </div>

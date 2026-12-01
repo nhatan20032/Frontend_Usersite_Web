@@ -212,11 +212,12 @@ export const EventDetailModal: React.FC = () => {
 
         {/* Thanh Phản hồi Lời mời (RSVP) */}
         {event.isInvited && (
-          <div className="pt-2 border-t border-[var(--border-grid)] flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              {language === 'vi' ? 'Tham gia?' : 'Going?'}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="pt-2 border-t border-[var(--border-grid)] space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {language === 'vi' ? 'Tham gia?' : 'Going?'}
+              </span>
+              <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void respondToEvent(event.id, 'ACCEPTED')}
@@ -239,7 +240,13 @@ export const EventDetailModal: React.FC = () => {
               >
                 {language === 'vi' ? 'Không' : 'No'}
               </button>
+              </div>
             </div>
+            {event.seriesId && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {language === 'vi' ? 'Phản hồi áp dụng cho buổi này' : 'Response applies to this occurrence'}
+              </p>
+            )}
           </div>
         )}
 

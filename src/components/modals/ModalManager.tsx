@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useApp } from '../../context/AppContext';
 import { CreateEventModal } from './CreateEventModal';
 import { EventDetailModal } from './EventDetailModal';
 import { CheckoutModal } from './CheckoutModal';
@@ -8,6 +9,14 @@ import { RecurringActionModal } from './RecurringActionModal';
 import { AppointmentScheduleModal } from './AppointmentScheduleModal';
 
 export const ModalManager: React.FC = () => {
+  const { openModal } = useApp();
+
+  useEffect(() => {
+    const onUpgradeRequired = () => openModal('upgrade');
+    window.addEventListener('app:upgrade-required', onUpgradeRequired);
+    return () => window.removeEventListener('app:upgrade-required', onUpgradeRequired);
+  }, [openModal]);
+
   return (
     <>
       <CreateEventModal />
