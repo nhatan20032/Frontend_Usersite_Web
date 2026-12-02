@@ -35,7 +35,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ isOpen
   return (
     <div
       ref={dropdownRef}
-      className="absolute right-0 mt-2 w-72 bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-xl p-2 space-y-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 text-[var(--text-primary)]"
+      className="absolute right-0 mt-2 w-72 bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-xl p-2 space-y-1 z-50 animate-in fade-in zoom-in-95 duration-150 text-[var(--text-primary)]"
     >
       {/* Account Info Header */}
       <div className="p-3 border-b border-[var(--border-grid)] space-y-1 rounded-lg bg-[#191A1B]">

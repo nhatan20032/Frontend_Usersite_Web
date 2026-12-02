@@ -381,7 +381,7 @@ export const TopHeader: React.FC = () => {
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-xl shadow-2xl p-3 space-y-3 z-50 text-[var(--text-primary)] animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-80 bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-3 z-50 text-[var(--text-primary)] animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between border-b border-[var(--border-grid)] pb-2">
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-xs text-[var(--text-primary)]">Thông báo hệ thống</span>
