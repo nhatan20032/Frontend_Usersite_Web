@@ -21,6 +21,9 @@ import {
   Globe,
   Bell,
   Smartphone,
+  Monitor,
+  LogOut,
+  Loader2,
   CreditCard,
   Check,
   Crown,
@@ -28,7 +31,7 @@ import {
 
 export const SettingsModal: React.FC = () => {
   const { preferences, save: savePreferences } = usePreferences();
-  const { currentUser, isPremium, updateProfile } = useAuth();
+  const { currentUser, isPremium, updateProfile, logout } = useAuth();
   const { activeModal, closeModal, currentTheme, setTheme, showToast, openModal, triggerPremiumFeature, settingsInitialTab } = useApp();
   const { language, setLanguage, t } = useLanguage();
 
@@ -62,6 +65,9 @@ export const SettingsModal: React.FC = () => {
   };
 
   const [devices, setDevices] = useState<Array<{ deviceId: string; deviceName: string; platform: string; ipAddress?: string; lastActiveAt: string }>>([]);
+  const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
+  const [revokingOthers, setRevokingOthers] = useState(false);
+  const currentDeviceId = localStorage.getItem('web_device_id');
   const [transactions, setTransactions] = useState<Array<{ transactionCode: string; planName: string; amount: number; status: string; createdAt: string }>>([]);
   useEffect(() => {
     if (!currentUser || !activeModal) return;
@@ -422,25 +428,104 @@ export const SettingsModal: React.FC = () => {
           {activeTab === 'notifications' && <div className="space-y-4"><label className="flex items-center gap-2"><input type="checkbox" checked={preferences.enableSound} onChange={e => { void savePreferences({ enableSound: e.target.checked }); }} />Âm thanh thông báo</label><BrowserPushSettings /></div>}
 
           {/* Tab 5: Devices */}
-          {activeTab === 'devices' && (
-            <div className="space-y-4 text-xs">
-              <div className="pr-10">
-                <h4 className="text-base font-semibold text-[var(--text-primary)]">{t('modals.settings.devicesTitle')}</h4>
-                <p className="text-xs text-[var(--text-secondary)]">{t('modals.settings.devicesSubtitle')}</p>
-              </div>
+          {activeTab === 'devices' && (() => {
+            const otherDevicesCount = devices.filter(d => d.deviceId !== currentDeviceId).length;
+            return (
+              <div className="space-y-4 text-xs">
+                <div className="pr-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h4 className="text-base font-semibold text-[var(--text-primary)]">{t('modals.settings.devicesTitle')}</h4>
+                    <p className="text-xs text-[var(--text-secondary)]">{t('modals.settings.devicesSubtitle')}</p>
+                  </div>
+                  {otherDevicesCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={revokingOthers}
+                      onClick={async () => {
+                        setRevokingOthers(true);
+                        try {
+                          await authApi.revokeOtherDevices(currentDeviceId ?? undefined);
+                          setDevices(prev => prev.filter(d => d.deviceId === currentDeviceId));
+                          showToast('Đã đăng xuất thiết bị khác', `Đã thu hồi ${otherDevicesCount} phiên đăng nhập khác.`, 'success');
+                        } catch (e) {
+                          showToast('Không thể thu hồi phiên', (e as Error).message, 'error');
+                        } finally {
+                          setRevokingOthers(false);
+                        }
+                      }}
+                      className="self-start sm:self-auto min-h-[32px] px-3 py-1.5 rounded-lg border border-[var(--google-rose)]/30 bg-[var(--google-rose)]/10 text-[var(--google-rose)] hover:bg-[var(--google-rose)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer font-medium transition-colors inline-flex items-center gap-1.5 shrink-0"
+                    >
+                      {revokingOthers ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+                      <span>Đăng xuất thiết bị khác</span>
+                    </button>
+                  )}
+                </div>
 
-              <div className="space-y-2.5">
-                {devices.length === 0 && <p>Không có phiên đăng nhập.</p>}
-                {devices.map(device => <div key={device.deviceId} className="p-3 border border-[var(--border-subtle)] rounded-xl flex justify-between">
-                  <div>{device.deviceName || device.platform}<p>{device.ipAddress} · {new Date(device.lastActiveAt).toLocaleString()}</p></div>
-                  <button onClick={async () => {
-                    try { await authApi.revokeDevice(device.deviceId); setDevices(prev => prev.filter(d => d.deviceId !== device.deviceId)); }
-                    catch (e) { showToast('Không thể thu hồi phiên', (e as Error).message, 'error'); }
-                  }}>Đăng xuất</button>
-                </div>)}
+                <div className="space-y-2.5 max-h-[390px] overflow-y-auto pr-1 custom-scrollbar">
+                  {devices.length === 0 && (
+                    <div className="p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)]">
+                      Không có phiên đăng nhập nào đang hoạt động.
+                    </div>
+                  )}
+                  {devices.map((device, index) => {
+                    const isCurrent = Boolean(currentDeviceId && device.deviceId === currentDeviceId);
+                    const isBusy = revokingDeviceId === device.deviceId || revokingOthers;
+                    const isWeb = device.platform?.toUpperCase() === 'WEB';
+                    return (
+                      <div
+                        key={`${device.deviceId}-${index}`}
+                        className="p-3.5 bg-[var(--surface-container-low)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-3 transition-colors hover:border-[var(--border-grid)]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-[var(--surface-container-high)] border border-[var(--border-grid)] flex items-center justify-center shrink-0 text-[var(--google-blue)]">
+                            {isWeb ? <Monitor className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-medium text-sm text-[var(--text-primary)] truncate">
+                                {device.deviceName || device.platform}
+                              </span>
+                              {isCurrent && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--google-blue-primary)]/20 text-[var(--google-blue)] border border-[var(--google-blue)]/30 shrink-0">
+                                  Thiết bị này
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                              {device.ipAddress ? `${device.ipAddress} · ` : ''}{new Date(device.lastActiveAt).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setRevokingDeviceId(device.deviceId);
+                            try {
+                              await authApi.revokeDevice(device.deviceId);
+                              setDevices(prev => prev.filter(d => d.deviceId !== device.deviceId));
+                              if (isCurrent) {
+                                closeModal();
+                                await logout();
+                              }
+                            } catch (e) {
+                              showToast('Không thể thu hồi phiên', (e as Error).message, 'error');
+                            } finally {
+                              setRevokingDeviceId(null);
+                            }
+                          }}
+                          className="min-h-[32px] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-high)]/60 text-[var(--text-secondary)] hover:text-[var(--google-rose)] hover:border-[var(--google-rose)]/40 hover:bg-[var(--google-rose)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer font-medium transition-colors inline-flex items-center gap-1.5 shrink-0"
+                        >
+                          {revokingDeviceId === device.deviceId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+                          <span>Đăng xuất</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Tab 6: Billing */}
           {activeTab === 'billing' && (

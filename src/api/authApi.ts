@@ -68,6 +68,10 @@ export const authApi = {
     return apiClient.get<any[]>('/user/auth/devices');
   },
   revokeDevice(deviceId: string) {
-    return apiClient.delete<{ message: string }>(`/user/auth/devices/${deviceId}`);
+    return apiClient.delete<{ message: string }>(`/user/auth/devices/${encodeURIComponent(deviceId)}`);
+  },
+  revokeOtherDevices(currentDeviceId?: string) {
+    const query = currentDeviceId ? `?currentDeviceId=${encodeURIComponent(currentDeviceId)}` : '';
+    return apiClient.delete<{ message: string; revokedCount: number }>(`/user/auth/devices/others${query}`);
   },
 };

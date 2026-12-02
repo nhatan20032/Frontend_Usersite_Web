@@ -56,7 +56,8 @@ export const apiClient = {
         headers,
       });
 
-      if (response.status === 401 && !endpoint.includes('/auth/')) {
+      const skipAutoRefresh = ['/auth/login', '/auth/register', '/auth/refresh-token', '/auth/logout', '/auth/forgot-password', '/auth/reset-password'].some(p => endpoint.includes(p));
+      if (response.status === 401 && !skipAutoRefresh) {
         await refreshAccessToken();
         response = await fetch(url, { ...options, credentials: 'include', headers });
         if (response.status === 401) {
