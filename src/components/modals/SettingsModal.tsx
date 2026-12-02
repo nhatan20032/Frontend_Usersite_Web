@@ -12,6 +12,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
+import { Switch } from '../ui/Switch';
 import { DatePicker, type DatePickerValue } from '../ui/DatePicker';
 import type { ThemeName } from '../../types';
 import {
@@ -21,6 +23,8 @@ import {
   Palette,
   Globe,
   Bell,
+  Volume2,
+  Clock,
   Smartphone,
   Monitor,
   LogOut,
@@ -70,6 +74,30 @@ export const SettingsModal: React.FC = () => {
   const [revokingOthers, setRevokingOthers] = useState(false);
   const currentDeviceId = localStorage.getItem('web_device_id');
   const [transactions, setTransactions] = useState<Array<{ transactionCode: string; planName: string; amount: number; status: string; createdAt: string }>>([]);
+  const [reminderDefaults, setReminderDefaults] = useState<{ leadMinutes: string; habitReminder: boolean; birthdayReminder: boolean }>(() => {
+    try {
+      const raw = localStorage.getItem('rp_reminder_defaults');
+      if (raw) return { leadMinutes: '15', habitReminder: true, birthdayReminder: false, ...JSON.parse(raw) };
+    } catch { /* ignore malformed storage */ }
+    return { leadMinutes: '15', habitReminder: true, birthdayReminder: false };
+  });
+  const [notifSaved, setNotifSaved] = useState(false);
+  const saveTimerRef = React.useRef<number | null>(null);
+
+  const markNotifSaved = () => {
+    setNotifSaved(true);
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => setNotifSaved(false), 1500);
+  };
+
+  const updateReminderDefaults = (patch: Partial<typeof reminderDefaults>) => {
+    setReminderDefaults(prev => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem('rp_reminder_defaults', JSON.stringify(next));
+      return next;
+    });
+    markNotifSaved();
+  };
   useEffect(() => {
     if (!currentUser || !activeModal) return;
     if (activeTab === 'devices') {
@@ -434,7 +462,115 @@ export const SettingsModal: React.FC = () => {
           )}
 
           {/* Tab 4: Notifications */}
-          {activeTab === 'notifications' && <div className="space-y-4"><label className="flex items-center gap-2"><input type="checkbox" checked={preferences.enableSound} onChange={e => { void savePreferences({ enableSound: e.target.checked }); }} />Âm thanh thông báo</label><BrowserPushSettings /></div>}
+          {activeTab === 'notifications' && (
+            <div className="space-y-4 overflow-y-auto pr-1 max-h-[460px] custom-scrollbar">
+              <div className="pr-10">
+                <div className="flex items-center gap-2.5">
+                  <h4 className="text-base font-semibold text-[var(--text-primary)]">Thông báo &amp; Nhắc</h4>
+                  {notifSaved && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/20" aria-live="polite">
+                      <Check className="w-3 h-3" />
+                      Đã lưu
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Quản lý âm thanh, thông báo đẩy khi chạy nền và lịch nhắc mặc định cho công việc.
+                </p>
+              </div>
+
+              {/* Card 1: Sound */}
+              <section className="rounded-xl bg-[#18191B] border border-[var(--border-grid)] p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-[var(--google-blue)] shrink-0">
+                      <Volume2 className="w-4 h-4" />
+                    </div>
+                    <label htmlFor="sound-notif-switch" className="text-sm font-medium text-[var(--text-primary)] cursor-pointer">
+                      Âm thanh thông báo
+                    </label>
+                  </div>
+                  <Switch
+                    id="sound-notif-switch"
+                    checked={preferences.enableSound}
+                    onChange={(checked) => {
+                      void savePreferences({ enableSound: checked }).then(ok => { if (ok) markNotifSaved(); });
+                    }}
+                    aria-label="Âm thanh thông báo"
+                  />
+                </div>
+              </section>
+
+              {/* Card 2: Browser Push */}
+              <BrowserPushSettings />
+
+              {/* Card 3: Default Reminders */}
+              <section className="rounded-xl bg-[#18191B] border border-[var(--border-grid)] p-4">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <Clock className="w-4 h-4 text-emerald-400" />
+                  <h5 className="text-sm font-medium text-[var(--text-primary)]">Nhắc nhở mặc định</h5>
+                </div>
+
+                <div className="divide-y divide-[var(--border-grid)]">
+                  <div className="py-3 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">Nhắc trước Sự kiện &amp; Deadline</div>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Áp dụng cho lịch Sự kiện &amp; Hội thảo, Nhiệm vụ &amp; Deadline mới tạo.
+                      </p>
+                    </div>
+                    <Select
+                      value={reminderDefaults.leadMinutes}
+                      onChange={(val) => updateReminderDefaults({ leadMinutes: val })}
+                      options={[
+                        { value: '0', label: 'Đúng giờ' },
+                        { value: '5', label: '5 phút trước' },
+                        { value: '15', label: '15 phút trước' },
+                        { value: '30', label: '30 phút trước' },
+                        { value: '60', label: '1 giờ trước' },
+                      ]}
+                      className="w-full sm:w-44"
+                      aria-label="Thời gian nhắc trước Sự kiện và Deadline"
+                    />
+                  </div>
+
+                  <div className="py-3 flex items-center justify-between gap-4">
+                    <div>
+                      <label htmlFor="habit-reminder-switch" className="text-sm font-medium text-[var(--text-primary)] cursor-pointer">
+                        Nhắc Thói quen hằng ngày
+                      </label>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Gửi nhắc nhở vào khung giờ cố định của từng thói quen.
+                      </p>
+                    </div>
+                    <Switch
+                      id="habit-reminder-switch"
+                      checked={reminderDefaults.habitReminder}
+                      onChange={(habitReminder) => updateReminderDefaults({ habitReminder })}
+                      aria-label="Nhắc Thói quen hằng ngày"
+                    />
+                  </div>
+
+                  <div className="py-3 last:pb-0 flex items-center justify-between gap-4">
+                    <div>
+                      <label htmlFor="birthday-reminder-switch" className="text-sm font-medium text-[var(--text-primary)] cursor-pointer">
+                        Nhắc Sinh nhật &amp; Ngày lễ
+                      </label>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Thông báo vào buổi sáng (08:00) trong ngày diễn ra sự kiện.
+                      </p>
+                    </div>
+                    <Switch
+                      id="birthday-reminder-switch"
+                      checked={reminderDefaults.birthdayReminder}
+                      onChange={(birthdayReminder) => updateReminderDefaults({ birthdayReminder })}
+                      aria-label="Nhắc Sinh nhật và Ngày lễ"
+                    />
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
 
           {/* Tab 5: Devices */}
           {activeTab === 'devices' && (() => {
