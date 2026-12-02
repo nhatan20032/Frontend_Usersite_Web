@@ -288,7 +288,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetUserId = currentUser.id;
     try {
       const friends = await eventApi.getConnectedFriends();
-      if (friendsSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return false;
+      if (currentUserIdRef.current !== targetUserId) return false;
+      if (friendsSeqRef.current !== seq) return true;
       const colors = ['#8AB4F8', '#81C995', '#FDD663', '#F28B82', '#C58AF9', '#78D9EC'];
       const mapped = friends.map((f, i) => ({
         id: (f as any).friendUserId || f.id,
@@ -378,6 +379,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 
   useEffect(() => {
+    if (!currentUser?.id) {
+      setHubState('disconnected');
+      void syncHubClient.stop();
+      return;
+    }
+    void syncHubClient.start();
+    return () => {
+      void syncHubClient.stop();
+    };
+  }, [currentUser?.id]);
+
+  useEffect(() => {
     let active = true;
     let needsReconnectReload = false;
     loadSeqRef.current += 1;
@@ -387,8 +400,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!currentUser) {
       loadFnRef.current = null;
       setDataSyncState('idle');
-      setHubState('disconnected');
-      void syncHubClient.stop();
       return;
     }
     const targetUserId = currentUser.id;
@@ -434,14 +445,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubData = syncHubClient.onDataChanged(() => { void load(); });
     const unsubNotif = syncHubClient.onNotificationReceived(n => showToast(n.title, n.message, 'info'));
     void load();
-    void syncHubClient.start();
     return () => {
       active = false;
       loadFnRef.current = null;
       unsubState();
       unsubData();
       unsubNotif();
-      void syncHubClient.stop();
     };
   }, [currentUser?.id, selectedYear, selectedMonth, selectedDay, refreshFriends]);
 
