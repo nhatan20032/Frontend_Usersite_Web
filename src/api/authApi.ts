@@ -22,6 +22,7 @@ export interface AuthResponse {
     id: string;
     email: string;
     fullName: string;
+    avatarUrl?: string;
     phone?: string;
     birthday?: string;
     role: string;
@@ -34,7 +35,12 @@ export interface AuthResponse {
 }
 
 export const authApi = {
-  updateProfile: (data: { fullName: string; phone: string; birthday?: string }) => apiClient.put('/user/auth/profile', data),
+  updateProfile: (data: { fullName: string; phone: string; birthday?: string; avatarUrl?: string }) => apiClient.put('/user/auth/profile', data),
+  uploadAsset: (file: File) => {
+    const data = new FormData();
+    data.append('file', file);
+    return apiClient.request<{ id: string; kind: string; url: string; size: number }>('/assets', { method: 'POST', body: data });
+  },
   register(data: RegisterDto) {
     return apiClient.post<AuthResponse>('/user/auth/register', data);
   },

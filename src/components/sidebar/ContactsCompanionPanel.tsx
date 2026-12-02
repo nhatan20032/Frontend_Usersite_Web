@@ -3,6 +3,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { contactApi } from '../../api/contactApi';
+import { authApi } from '../../api/authApi';
+import { getAssetUrl } from '../../config/apiConfig';
 import type { UserLookupResult } from '../../api/contactApi';
 import { syncHubClient } from '../../services/syncHubClient';
 import {
@@ -32,6 +34,7 @@ export interface Contact {
   role: string;
   group: 'work' | 'client' | 'personal';
   avatarBg: string;
+  avatarUrl?: string;
   status: 'online' | 'busy' | 'offline';
   connectionStatus?: 'NONE' | 'PENDING' | 'OUTGOING' | 'INCOMING' | 'CONNECTED';
   friendUserId?: string;
@@ -59,6 +62,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
       role: c.role || 'Người liên hệ',
       group: c.group || 'work',
       avatarBg: c.avatarBg || colors[i % colors.length],
+      avatarUrl: c.avatarUrl,
       status: c.status || 'offline',
       connectionStatus: c.connectionStatus || 'NONE',
       friendUserId: c.friendUserId,
@@ -102,6 +106,8 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
   const [phoneInput, setPhoneInput] = useState('');
   const [roleInput, setRoleInput] = useState('');
   const [groupInput, setGroupInput] = useState<'work' | 'client' | 'personal'>('work');
+  const [avatarUrlInput, setAvatarUrlInput] = useState('');
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   // Search & Connect Friend State
   const [friendEmailSearch, setFriendEmailSearch] = useState('');
@@ -164,6 +170,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
     setPhoneInput(c.phone === 'Chưa cập nhật' ? '' : c.phone);
     setRoleInput(c.role);
     setGroupInput(c.group);
+    setAvatarUrlInput(c.avatarUrl || '');
     setIsAddOpen(true);
   };
 
@@ -174,6 +181,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
     setPhoneInput('');
     setRoleInput('');
     setGroupInput('work');
+    setAvatarUrlInput('');
     setFriendEmailSearch('');
     setSearchUserResult(null);
     setAddMode('find-friend');
@@ -192,6 +200,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
           phoneNumber: phoneInput.trim(),
           role: roleInput.trim(),
           group: groupInput,
+          avatarUrl: avatarUrlInput,
         });
         setContacts((prev) =>
           prev.map((c) =>
@@ -203,6 +212,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                   phone: updated.phoneNumber || 'Chưa cập nhật',
                   role: updated.role || '',
                   group: updated.group || groupInput,
+                  avatarUrl: updated.avatarUrl,
                 }
               : c
           )
@@ -215,6 +225,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
           phoneNumber: phoneInput.trim(),
           role: roleInput.trim(),
           group: groupInput,
+          avatarUrl: avatarUrlInput || undefined,
         });
         setContacts((prev) => [
           {
@@ -225,6 +236,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
             role: saved.role || '',
             group: groupInput,
             avatarBg: '#1A73E8',
+            avatarUrl: saved.avatarUrl,
             status: 'offline',
             connectionStatus: saved.connectionStatus || 'NONE',
             friendUserId: saved.friendUserId,
@@ -582,6 +594,23 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
           {/* CHẾ ĐỘ 2: FORM THỦ CÔNG HOẶC CHẾ ĐỘ SỬA */}
           {(editingContact || addMode === 'manual') && (
             <form onSubmit={handleSaveContact} className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[#1A73E8] flex items-center justify-center text-xs font-bold text-white overflow-hidden shrink-0">
+                  {avatarUrlInput ? <img src={getAssetUrl(avatarUrlInput)} alt="Avatar" className="w-full h-full object-cover" /> : getInitials(nameInput || 'LH')}
+                </div>
+                <label className="text-[11px] px-2 py-1 rounded border border-[var(--border-grid)] hover:bg-[#202123] cursor-pointer">
+                  {avatarUploading ? 'Đang tải...' : (language === 'vi' ? 'Chọn ảnh' : 'Upload photo')}
+                  <input type="file" accept=".png,.jpg,.jpeg,.webp" disabled={avatarUploading} className="hidden" onChange={async (e) => {
+                    const file = e.target.files?.[0]; if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) { showToast('Ảnh quá lớn', 'Tối đa 5MB', 'error'); return; }
+                    setAvatarUploading(true);
+                    try { const res = await authApi.uploadAsset(file); setAvatarUrlInput(res.url); }
+                    catch (err) { showToast('Upload thất bại', (err as Error).message, 'error'); }
+                    finally { setAvatarUploading(false); e.target.value = ''; }
+                  }} />
+                </label>
+                {avatarUrlInput && <button type="button" onClick={() => setAvatarUrlInput('')} className="text-[11px] text-rose-500 hover:underline cursor-pointer">Xóa</button>}
+              </div>
               <input
                 type="text"
                 required
@@ -757,10 +786,10 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                     {/* Avatar with Status Dot */}
                     <div className="relative flex-shrink-0">
                       <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-xs"
+                        className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-xs overflow-hidden"
                         style={{ backgroundColor: contact.avatarBg }}
                       >
-                        {getInitials(contact.name)}
+                        {contact.avatarUrl ? <img src={getAssetUrl(contact.avatarUrl)} alt={contact.name} className="w-full h-full object-cover" /> : getInitials(contact.name)}
                       </div>
                       <span
                         className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[var(--surface-container)] ${

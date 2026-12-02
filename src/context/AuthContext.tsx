@@ -13,7 +13,7 @@ interface AuthContextType {
   loginWithApi: (email: string, password: string) => Promise<boolean>;
   registerWithApi: (email: string, password: string, fullName: string, phone?: string, referralCode?: string) => Promise<boolean>;
   logout: () => void;
-  updateProfile: (name: string, email: string, phone: string, birthday?: string) => Promise<boolean>;
+  updateProfile: (name: string, email: string, phone: string, birthday?: string, avatarUrl?: string) => Promise<boolean>;
   refreshProfile: () => Promise<void>;
   hasFeature: (featureCode: string) => boolean;
 }
@@ -49,6 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             planExpiresAt: resUser.planExpiresAt,
             features: resUser.features,
             avatarInitial,
+            avatarUrl: resUser.avatarUrl,
           };
           setCurrentUser(updated);
         }
@@ -82,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         planExpiresAt: res.user.planExpiresAt,
         features: res.user.features,
         avatarInitial,
+        avatarUrl: res.user.avatarUrl,
       };
       setCurrentUser(user);
       return true;
@@ -118,9 +120,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try { await authApi.logout(); } catch { /* Report offline logout limit in notification settings. */ }
     setCurrentUser(null);
   };
-  const updateProfile = async (name: string, _email: string, phone: string, birthday?: string) => {
+  const updateProfile = async (name: string, _email: string, phone: string, birthday?: string, avatarUrl?: string) => {
     try {
-      await authApi.updateProfile({ fullName: name, phone, birthday });
+      await authApi.updateProfile({ fullName: name, phone, birthday, avatarUrl });
       await refreshProfile(); return true;
     } catch { return false; }
   };
@@ -130,7 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(previous => previous?.id !== expectedId ? previous : ({ id: user.id, isLoggedIn: true, name: user.fullName, email: user.email,
       phone: user.phone, birthday: user.birthday, role: user.isPremium ? 'PREMIUM_USER' : 'FREE_USER',
       subscriptionTier: user.subscriptionTier, isPremium: user.isPremium, planName: user.planName,
-      planExpiresAt: user.planExpiresAt, features: user.features, avatarInitial: user.fullName.slice(0, 2).toUpperCase() }));
+      planExpiresAt: user.planExpiresAt, features: user.features, avatarInitial: user.fullName.slice(0, 2).toUpperCase(), avatarUrl: user.avatarUrl }));
   };
   useEffect(() => {
     if (!currentUser) return;

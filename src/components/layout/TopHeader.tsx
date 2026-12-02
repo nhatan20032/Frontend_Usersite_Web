@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { UserProfileDropdown } from './UserProfileDropdown';
+import { getAssetUrl } from '../../config/apiConfig';
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DatePicker';
 import {
@@ -461,9 +462,9 @@ export const TopHeader: React.FC = () => {
         <div className="relative ml-1">
           <button
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="w-8 h-8 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center text-xs ring-2 ring-[var(--border-subtle)] hover:ring-[var(--google-blue)] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center text-xs ring-2 ring-[var(--border-subtle)] hover:ring-[var(--google-blue)] transition-colors cursor-pointer overflow-hidden"
           >
-            <span>{currentUser?.avatarInitial || 'AN'}</span>
+            {currentUser?.avatarUrl ? <img src={getAssetUrl(currentUser.avatarUrl)} alt={currentUser.name} className="w-full h-full object-cover" /> : <span>{currentUser?.avatarInitial || 'AN'}</span>}
           </button>
 
           <UserProfileDropdown isOpen={isDropdownOpen} onClose={() => setIsDropdownOpen(false)} />

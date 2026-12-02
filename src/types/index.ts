@@ -16,6 +16,7 @@ export interface User {
   planExpiresAt?: string;
   features?: string[];
   avatarInitial: string;
+  avatarUrl?: string;
 }
 
 export interface SubscriptionPlanDto {

@@ -4,6 +4,7 @@ import { downloadReceipt } from '../../api/downloads';
 import { BrowserPushSettings } from '../notifications/BrowserPushSettings';
 import { HolidayRegionSettings } from './HolidayRegionSettings';
 import { authApi } from '../../api/authApi';
+import { getAssetUrl } from '../../config/apiConfig';
 import { subscriptionApi } from '../../api/subscriptionApi';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -36,6 +37,8 @@ export const SettingsModal: React.FC = () => {
   const [email, setEmail] = useState<string>(currentUser?.email || '');
   const [phone, setPhone] = useState<string>(currentUser?.phone || '');
   const [birthday, setBirthday] = useState<string>(currentUser?.birthday || '');
+  const [avatarUrl, setAvatarUrl] = useState<string>(currentUser?.avatarUrl || '');
+  const [avatarBusy, setAvatarBusy] = useState(false);
 
   const parsedBirthday = React.useMemo<DatePickerValue>(() => {
     if (birthday) {
@@ -72,6 +75,7 @@ export const SettingsModal: React.FC = () => {
       setEmail(currentUser.email || '');
       setPhone(currentUser.phone || '');
       setBirthday(currentUser.birthday || '');
+      setAvatarUrl(currentUser.avatarUrl || '');
     }
   }, [currentUser, activeModal]);
 
@@ -94,7 +98,7 @@ export const SettingsModal: React.FC = () => {
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!await updateProfile(name, email, phone, birthday)) { showToast('Không thể lưu hồ sơ', 'Vui lòng thử lại', 'error'); return; }
+    if (!await updateProfile(name, email, phone, birthday, avatarUrl)) { showToast('Không thể lưu hồ sơ', 'Vui lòng thử lại', 'error'); return; }
     closeModal();
     showToast(t('toasts.profileSavedTitle'), t('toasts.profileSavedDesc'), 'success');
   };
@@ -217,6 +221,26 @@ export const SettingsModal: React.FC = () => {
 
               <HolidayRegionSettings />
               <form onSubmit={handleProfileSubmit} className="space-y-3 pt-2">
+                <div className="flex items-center gap-3 pb-1">
+                  <div className="w-12 h-12 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center overflow-hidden shrink-0">
+                    {avatarUrl ? <img src={getAssetUrl(avatarUrl)} alt={name} className="w-full h-full object-cover" /> : <span>{currentUser?.avatarInitial || 'AN'}</span>}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="inline-block px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] cursor-pointer font-medium">
+                      {avatarBusy ? 'Đang tải...' : t('modals.settings.avatarChange')}
+                      <input type="file" accept=".png,.jpg,.jpeg,.webp" disabled={avatarBusy} className="hidden" onChange={async (e) => {
+                        const file = e.target.files?.[0]; if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) { showToast('Ảnh quá lớn', t('modals.settings.avatarNote'), 'error'); return; }
+                        setAvatarBusy(true);
+                        try { const res = await authApi.uploadAsset(file); setAvatarUrl(res.url); }
+                        catch (err) { showToast('Upload thất bại', (err as Error).message, 'error'); }
+                        finally { setAvatarBusy(false); e.target.value = ''; }
+                      }} />
+                    </label>
+                    {avatarUrl && <button type="button" onClick={() => setAvatarUrl('')} className="ml-2 text-rose-500 hover:underline cursor-pointer">Xóa</button>}
+                    <p className="text-[11px] text-[var(--text-muted)]">{t('modals.settings.avatarNote')}</p>
+                  </div>
+                </div>
                 <div className="space-y-1">
                   <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.nameLabel')}</label>
                   <Input

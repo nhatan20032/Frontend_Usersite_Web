@@ -8,6 +8,7 @@ export interface UserContactDto {
   role?: string;
   group: 'work' | 'client' | 'personal';
   avatarBg: string;
+  avatarUrl?: string;
   status: 'online' | 'busy' | 'offline';
   connectionStatus?: 'NONE' | 'PENDING' | 'OUTGOING' | 'INCOMING' | 'CONNECTED';
   friendUserId?: string;
@@ -36,6 +37,7 @@ export const contactApi = {
     role?: string;
     group?: string;
     avatarBg?: string;
+    avatarUrl?: string;
     status?: string;
   }) {
     return apiClient.post<UserContactDto>('/user/contacts', data);
@@ -49,6 +51,7 @@ export const contactApi = {
       role?: string;
       group?: string;
       avatarBg?: string;
+      avatarUrl?: string;
       status?: string;
     }
   ) {
