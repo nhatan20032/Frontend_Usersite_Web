@@ -4,6 +4,7 @@ import { downloadReceipt } from '../../api/downloads';
 import { BrowserPushSettings } from '../notifications/BrowserPushSettings';
 import { HolidayRegionSettings } from './HolidayRegionSettings';
 import { authApi } from '../../api/authApi';
+import { syncHubClient } from '../../services/syncHubClient';
 import { getAssetUrl } from '../../config/apiConfig';
 import { subscriptionApi } from '../../api/subscriptionApi';
 import React, { useState, useEffect } from 'react';
@@ -71,7 +72,15 @@ export const SettingsModal: React.FC = () => {
   const [transactions, setTransactions] = useState<Array<{ transactionCode: string; planName: string; amount: number; status: string; createdAt: string }>>([]);
   useEffect(() => {
     if (!currentUser || !activeModal) return;
-    if (activeTab === 'devices') authApi.getDevices().then(setDevices).catch((e: Error) => showToast('Lỗi thiết bị', e.message, 'error'));
+    if (activeTab === 'devices') {
+      const loadDevices = () => {
+        authApi.getDevices().then(setDevices).catch((e: Error) => showToast('Lỗi thiết bị', e.message, 'error'));
+      };
+      loadDevices();
+      return syncHubClient.onDataChanged(event => {
+        if (event.entityType === 'devices') loadDevices();
+      });
+    }
     if (activeTab === 'billing') subscriptionApi.getTransactions().then(setTransactions).catch((e: Error) => showToast('Lỗi giao dịch', e.message, 'error'));
   }, [activeTab, activeModal, currentUser?.id]);
 
