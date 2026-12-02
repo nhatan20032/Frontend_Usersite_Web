@@ -1,6 +1,5 @@
 import { initializeApp, getApps } from '@firebase/app';
 import { getMessaging, isSupported, register, unregister, onRegistered, type Messaging } from '@firebase/messaging';
-import workerUrl from '../firebase-messaging-sw?worker&url';
 import { apiClient } from '../api/apiClient';
 import { firebaseConfig, pushConfigured } from './firebaseConfig';
 let messaging: Messaging | undefined;
@@ -22,7 +21,7 @@ export async function enableBrowserPush(requestPermission = true) {
       if (current === generation) { localStorage.setItem('web_push_enabled', 'true'); window.dispatchEvent(new CustomEvent('push:status', { detail: 'Đã bật thông báo nền.' })); }
     }).catch(() => window.dispatchEvent(new CustomEvent('push:status', { detail: 'Chưa đồng bộ được thiết bị. Hãy thử bật lại.' })));
   });
-  const sw = await navigator.serviceWorker.register(workerUrl);
+  const sw = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { type: 'module', scope: '/' });
   await register(messaging, { vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY, serviceWorkerRegistration: sw });
 }
 export async function disableBrowserPush() {

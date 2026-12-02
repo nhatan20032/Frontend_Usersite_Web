@@ -1,5 +1,14 @@
 import { apiClient } from './apiClient';
 
+function getOrCreateWebDeviceId(): string {
+  let deviceId = localStorage.getItem('web_device_id');
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem('web_device_id', deviceId);
+  }
+  return deviceId;
+}
+
 export interface RegisterDto {
   email: string;
   password: string;
@@ -42,11 +51,11 @@ export const authApi = {
     return apiClient.request<{ id: string; kind: string; url: string; size: number }>('/assets', { method: 'POST', body: data });
   },
   register(data: RegisterDto) {
+    getOrCreateWebDeviceId();
     return apiClient.post<AuthResponse>('/user/auth/register', data);
   },
   login(data: LoginDto) {
-    let deviceId = localStorage.getItem('web_device_id');
-    if (!deviceId) { deviceId = crypto.randomUUID(); localStorage.setItem('web_device_id', deviceId); }
+    const deviceId = getOrCreateWebDeviceId();
     return apiClient.post<AuthResponse>('/user/auth/login', { ...data, deviceId, deviceName: 'RoutinePulse Web', platform: 0 });
   },
   getProfile() {

@@ -20,9 +20,32 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(rawVersion),
     },
     plugins: [
+      {
+        name: 'firebase-messaging-sw-dev',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url === '/firebase-messaging-sw.js') req.url = '/src/firebase-messaging-sw.ts'
+            next()
+          })
+        },
+      },
       tailwindcss(),
       react(),
       babel({ presets: [reactCompilerPreset()] })
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          main: 'index.html',
+          'firebase-messaging-sw': 'src/firebase-messaging-sw.ts',
+        },
+        output: {
+          entryFileNames: (chunk) =>
+            chunk.name === 'firebase-messaging-sw'
+              ? 'firebase-messaging-sw.js'
+              : 'assets/[name]-[hash].js',
+        },
+      },
+    },
   }
 })

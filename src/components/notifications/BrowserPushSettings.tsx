@@ -8,13 +8,13 @@ import { Switch } from '../ui/Switch';
 export function BrowserPushLifecycle() {
   const { currentUser } = useAuth();
   useEffect(() => {
-    if (
-      currentUser &&
-      'Notification' in window &&
-      Notification.permission === 'granted' &&
-      localStorage.getItem('web_push_enabled') === 'true'
-    ) {
-      void enableBrowserPush(false).catch(() => {});
+    if (currentUser && pushConfigured && 'Notification' in window) {
+      const enabled = localStorage.getItem('web_push_enabled');
+      if (Notification.permission === 'granted' && enabled === 'true') {
+        void enableBrowserPush(false).catch(() => {});
+      } else if (Notification.permission === 'default' && enabled !== 'false') {
+        void enableBrowserPush(true).catch(() => {});
+      }
     }
     return detachBrowserPush;
   }, [currentUser?.id]);
@@ -88,6 +88,15 @@ export function BrowserPushSettings() {
           {badge.label}
         </span>
       </div>
+
+      {!pushConfigured && (
+        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200/90 text-xs leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            Chưa cấu hình Firebase Web Push (thiếu biến môi trường VITE_FIREBASE_* hoặc VITE_FIREBASE_VAPID_KEY).
+          </span>
+        </div>
+      )}
 
       {isDenied && (
         <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-200/90 text-xs leading-relaxed">
