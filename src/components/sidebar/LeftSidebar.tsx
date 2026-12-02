@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { MiniCalendarPicker } from '../ui/MiniCalendarPicker';
+import { ColorPicker } from '../ui/ColorPicker';
 import { PanelLeftClose, Plus, ChevronDown, Trash2, Palette, Check, X } from 'lucide-react';
 
 const PRESET_COLORS = [
@@ -215,19 +216,14 @@ export const LeftSidebar: React.FC = () => {
                     )}
                   </button>
                 ))}
-                {/* Native Color Picker for custom color picking */}
-                <label
-                  className="w-5 h-5 rounded-full border border-dashed border-[#5F6368] flex items-center justify-center cursor-pointer hover:border-[var(--google-blue)] transition-colors relative overflow-hidden"
+                <ColorPicker
+                  value={newCategoryColor}
+                  onChange={setNewCategoryColor}
                   title={language === 'vi' ? 'Tự chọn màu khác từ Color Picker' : 'Custom color from Color Picker'}
+                  className="w-5 h-5 rounded-full border border-dashed border-[#5F6368] flex items-center justify-center cursor-pointer hover:border-[var(--google-blue)] transition-colors"
                 >
-                  <input
-                    type="color"
-                    value={newCategoryColor}
-                    onChange={(e) => setNewCategoryColor(e.target.value)}
-                    className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
-                  />
                   <Palette className="w-3 h-3 text-[var(--text-secondary)]" />
-                </label>
+                </ColorPicker>
               </div>
             </div>
             <div className="flex items-center justify-end gap-1.5 pt-1">

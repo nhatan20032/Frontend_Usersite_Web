@@ -15,8 +15,11 @@
     "@firebase/messaging": "^0.13.3",
     "@microsoft/signalr": "^10.0.11",
     "@tailwindcss/vite": "^4.3.3",
+    "date-fns": "^4.4.0",
     "lucide-react": "^1.52.0",
     "react": "^19.2.8",
+    "react-colorful": "^5.8.2",
+    "react-day-picker": "^10.0.2",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3"
   },

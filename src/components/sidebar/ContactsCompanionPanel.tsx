@@ -7,6 +7,7 @@ import { authApi } from '../../api/authApi';
 import { getAssetUrl } from '../../config/apiConfig';
 import type { UserLookupResult } from '../../api/contactApi';
 import { syncHubClient } from '../../services/syncHubClient';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import {
   Users,
   Search,
@@ -51,6 +52,12 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const mapContacts = (remoteContacts: any[]) => {
     const colors = ['#1A73E8', '#8430CE', '#E37400', '#1E8E3E', '#D93025', '#00838F'];
@@ -251,15 +258,21 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
     }
   };
 
-  const handleDeleteContact = async (id: string, name: string) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa liên hệ "${name}"?`)) return;
-    try {
-      await contactApi.deleteContact(id);
-      setContacts((prev) => prev.filter((c) => c.id !== id));
-      showToast('Đã xóa liên hệ', name, 'info');
-    } catch (e) {
-      showToast('Không thể xóa liên hệ', (e as Error).message, 'error');
-    }
+  const handleDeleteContact = (id: string, name: string) => {
+    setConfirmState({
+      title: 'Xóa liên hệ',
+      message: `Bạn có chắc muốn xóa liên hệ "${name}"?`,
+      confirmLabel: 'Xóa',
+      onConfirm: async () => {
+        try {
+          await contactApi.deleteContact(id);
+          setContacts((prev) => prev.filter((c) => c.id !== id));
+          showToast('Đã xóa liên hệ', name, 'info');
+        } catch (e) {
+          showToast('Không thể xóa liên hệ', (e as Error).message, 'error');
+        }
+      },
+    });
   };
 
   // Friendship connection handlers
@@ -297,7 +310,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
     }
   };
 
-  const handleDisconnect = async (c: Contact) => {
+  const handleDisconnect = (c: Contact) => {
     const isPendingOutgoing = c.connectionStatus === 'OUTGOING' || c.connectionStatus === 'PENDING';
     const isPendingIncoming = c.connectionStatus === 'INCOMING';
     const confirmMsg = isPendingOutgoing
@@ -306,24 +319,34 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
       ? `Từ chối lời mời kết bạn từ ${c.name}?`
       : `Hủy kết bạn với ${c.name}? Lịch của đối phương sẽ bị ẩn khỏi lịch của bạn.`;
 
-    if (!window.confirm(confirmMsg)) return;
-    try {
-      await contactApi.disconnect(c.id);
-      setContacts((prev) =>
-        prev.map((item) =>
-          item.id === c.id ? { ...item, connectionStatus: 'NONE' } : item
-        )
-      );
-      await refreshFriends();
-      loadContacts();
-      showToast(
-        isPendingOutgoing ? 'Đã thu hồi lời mời' : isPendingIncoming ? 'Đã từ chối lời mời' : 'Đã hủy kết bạn',
-        c.name,
-        'info'
-      );
-    } catch (e) {
-      showToast('Thao tác không thành công', (e as Error).message, 'error');
-    }
+    setConfirmState({
+      title: isPendingOutgoing
+        ? 'Thu hồi lời mời'
+        : isPendingIncoming
+        ? 'Từ chối lời mời'
+        : 'Hủy kết bạn',
+      message: confirmMsg,
+      confirmLabel: 'Xác nhận',
+      onConfirm: async () => {
+        try {
+          await contactApi.disconnect(c.id);
+          setContacts((prev) =>
+            prev.map((item) =>
+              item.id === c.id ? { ...item, connectionStatus: 'NONE' } : item
+            )
+          );
+          await refreshFriends();
+          loadContacts();
+          showToast(
+            isPendingOutgoing ? 'Đã thu hồi lời mời' : isPendingIncoming ? 'Đã từ chối lời mời' : 'Đã hủy kết bạn',
+            c.name,
+            'info'
+          );
+        } catch (e) {
+          showToast('Thao tác không thành công', (e as Error).message, 'error');
+        }
+      },
+    });
   };
 
   const filteredContacts = contacts.filter((c) => {
@@ -948,6 +971,19 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
           })
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title}
+        message={confirmState?.message ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => {
+          const action = confirmState?.onConfirm;
+          setConfirmState(null);
+          void action?.();
+        }}
+      />
     </div>
   );
 };

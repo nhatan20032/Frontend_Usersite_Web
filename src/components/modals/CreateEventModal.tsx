@@ -8,6 +8,7 @@ import { eventPayload } from '../../api/calendarMapping';
 import { Select } from '../ui/Select';
 import { Input } from '../ui/Input';
 import { DatePicker } from '../ui/DatePicker';
+import { ColorPicker } from '../ui/ColorPicker';
 import {
   X,
   Clock,
@@ -987,19 +988,14 @@ export const CreateEventModal: React.FC = () => {
                             {selectedColor.toLowerCase() === cp.color.toLowerCase() && <Check className="w-2.5 h-2.5 text-black stroke-[3]" />}
                           </div>
                         ))}
-                        {/* Native Color Picker for custom color picking */}
-                        <label
-                          className="w-4.5 h-4.5 rounded-full border border-dashed border-[var(--border-subtle)] flex items-center justify-center cursor-pointer hover:border-[var(--google-blue)] transition-colors relative overflow-hidden"
+                        <ColorPicker
+                          value={selectedColor}
+                          onChange={setSelectedColor}
                           title={language === 'vi' ? 'Tự chọn màu khác từ Color Picker' : 'Custom color from Color Picker'}
+                          className="w-4.5 h-4.5 rounded-full border border-dashed border-[var(--border-subtle)] flex items-center justify-center cursor-pointer hover:border-[var(--google-blue)] transition-colors"
                         >
-                          <input
-                            type="color"
-                            value={selectedColor}
-                            onChange={(e) => setSelectedColor(e.target.value)}
-                            className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
-                          />
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedColor }} />
-                        </label>
+                        </ColorPicker>
                       </div>
                     </div>
                   </div>

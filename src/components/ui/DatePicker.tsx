@@ -225,7 +225,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           if (!isOpen) updatePosition();
           setIsOpen((prev) => !prev);
         }}
-        className={`h-9 px-3 rounded-lg bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-center gap-2 hover:bg-[var(--surface-container-high)] hover:border-[#4B4D50] focus:outline-none focus-visible:border-[var(--google-blue)] focus-visible:ring-2 focus-visible:ring-[var(--google-blue)] transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${isOpen ? 'bg-[var(--surface-container-high)] border-[var(--google-blue)]' : ''
+        className={`h-9 px-3 rounded-lg bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-center gap-2 hover:bg-[var(--surface-container-high)] hover:border-[#4B4D50] focus:outline-none transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${isOpen ? 'bg-[var(--surface-container-high)]' : ''
           } ${buttonClassName}`}
       >
         {!hideIcon && <CalendarIcon className="w-3.5 h-3.5 text-[var(--google-blue)] shrink-0" />}
@@ -237,7 +237,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         <div
           ref={menuRef}
           style={menuStyle}
-          className="w-64 p-3 bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl shadow-2xl shadow-black/80 space-y-2.5 animate-in fade-in zoom-in-95 duration-150 select-none"
+          className="w-64 p-3 bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150 select-none"
         >
           {/* Month/Year Interactive Header */}
           <div className="flex items-center justify-between font-medium text-xs text-[var(--text-primary)] px-0.5">

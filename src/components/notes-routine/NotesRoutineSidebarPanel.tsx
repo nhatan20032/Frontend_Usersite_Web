@@ -1,6 +1,7 @@
 import { routineApi } from '../../api/routineApi';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { Select } from '../ui/Select';
 import {
   Lightbulb,
   Plus,
@@ -378,34 +379,35 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                     autoFocus
                   />
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 flex-1 bg-[#161718] border border-[var(--border-grid)] rounded px-2 py-1 text-[11px] text-[var(--text-secondary)]">
-                      <Clock className="w-3 h-3 text-[#FDD663] shrink-0" />
-                      <select
-                        value={routineTime}
-                        onChange={(e) => setRoutineTime(e.target.value)}
-                        className="bg-transparent border-0 text-[var(--text-primary)] focus:outline-none cursor-pointer w-full p-0 font-mono"
-                      >
-                        <option value="06:00 AM" className="bg-[var(--surface-container)]">06:00 AM</option>
-                        <option value="06:30 AM" className="bg-[var(--surface-container)]">06:30 AM</option>
-                        <option value="07:00 AM" className="bg-[var(--surface-container)]">07:00 AM</option>
-                        <option value="07:30 AM" className="bg-[var(--surface-container)]">07:30 AM</option>
-                        <option value="21:00 PM" className="bg-[var(--surface-container)]">21:00 PM</option>
-                        <option value="22:00 PM" className="bg-[var(--surface-container)]">22:00 PM</option>
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-1 flex-1 bg-[#161718] border border-[var(--border-grid)] rounded px-2 py-1 text-[11px] text-[var(--text-secondary)]">
-                      <Repeat className="w-3 h-3 text-[var(--google-blue)] shrink-0" />
-                      <select
-                        value={routineFreq}
-                        onChange={(e) => setRoutineFreq(e.target.value)}
-                        className="bg-transparent border-0 text-[var(--text-primary)] focus:outline-none cursor-pointer w-full p-0"
-                      >
-                        <option value="Hàng ngày" className="bg-[var(--surface-container)]">Hàng ngày</option>
-                        <option value="Cứ 2 ngày" className="bg-[var(--surface-container)]">Cứ 2 ngày</option>
-                        <option value="Cứ 3 ngày 1 lần" className="bg-[var(--surface-container)]">Cứ 3 ngày</option>
-                        <option value="Ngày trong tuần" className="bg-[var(--surface-container)]">Trong tuần</option>
-                      </select>
-                    </div>
+                    <Select
+                      value={routineTime}
+                      onChange={setRoutineTime}
+                      prefixIcon={<Clock className="w-3 h-3 text-[#FDD663]" />}
+                      isMono
+                      className="flex-1"
+                      buttonClassName="w-full h-7 px-2 text-[11px] bg-[#161718] border-[var(--border-grid)] rounded"
+                      options={[
+                        { value: '06:00 AM', label: '06:00 AM' },
+                        { value: '06:30 AM', label: '06:30 AM' },
+                        { value: '07:00 AM', label: '07:00 AM' },
+                        { value: '07:30 AM', label: '07:30 AM' },
+                        { value: '21:00 PM', label: '21:00 PM' },
+                        { value: '22:00 PM', label: '22:00 PM' },
+                      ]}
+                    />
+                    <Select
+                      value={routineFreq}
+                      onChange={setRoutineFreq}
+                      prefixIcon={<Repeat className="w-3 h-3 text-[var(--google-blue)]" />}
+                      className="flex-1"
+                      buttonClassName="w-full h-7 px-2 text-[11px] bg-[#161718] border-[var(--border-grid)] rounded"
+                      options={[
+                        { value: 'Hàng ngày', label: 'Hàng ngày' },
+                        { value: 'Cứ 2 ngày', label: 'Cứ 2 ngày' },
+                        { value: 'Cứ 3 ngày 1 lần', label: 'Cứ 3 ngày' },
+                        { value: 'Ngày trong tuần', label: 'Trong tuần' },
+                      ]}
+                    />
                   </div>
 
                   {/* Subroutines Checklist Builder */}
@@ -639,17 +641,19 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                           </div>
                           <div className="space-y-1">
                             <label className="text-[11px] text-[var(--text-secondary)]">Tần suất</label>
-                            <select
+                            <Select
                               value={editRoutineFreq}
-                              onChange={(e) => setEditRoutineFreq(e.target.value)}
-                              className="w-full bg-[#161718] border border-[#3C4043] rounded px-2 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#E37400]"
-                            >
-                              <option value="Hàng ngày">Hàng ngày</option>
-                              <option value="Cứ 3 ngày 1 lần">Cứ 3 ngày 1 lần</option>
-                              <option value="Thứ 2, 4, 6">Thứ 2, 4, 6</option>
-                              <option value="Thứ 3, 5, 7">Thứ 3, 5, 7</option>
-                              <option value="Cuối tuần">Cuối tuần</option>
-                            </select>
+                              onChange={setEditRoutineFreq}
+                              className="w-full"
+                              buttonClassName="w-full h-7 px-2 text-xs bg-[#161718] border-[#3C4043] rounded"
+                              options={[
+                                { value: 'Hàng ngày', label: 'Hàng ngày' },
+                                { value: 'Cứ 3 ngày 1 lần', label: 'Cứ 3 ngày 1 lần' },
+                                { value: 'Thứ 2, 4, 6', label: 'Thứ 2, 4, 6' },
+                                { value: 'Thứ 3, 5, 7', label: 'Thứ 3, 5, 7' },
+                                { value: 'Cuối tuần', label: 'Cuối tuần' },
+                              ]}
+                            />
                           </div>
                         </div>
 

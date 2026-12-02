@@ -136,8 +136,8 @@ export function Select<T extends string | number = string>({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         onClick={handleToggle}
-        className={`h-9 px-3 rounded-lg bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-center justify-between gap-2 hover:bg-[var(--surface-container-high)] hover:border-[#4B4D50] focus:outline-none focus-visible:border-[var(--google-blue)] focus-visible:ring-1 focus-visible:ring-[var(--google-blue)] transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${
-          isOpen ? 'bg-[var(--surface-container-high)] border-[var(--google-blue)]' : ''
+        className={`h-9 px-3 rounded-lg bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-center justify-between gap-2 hover:bg-[var(--surface-container-high)] hover:border-[#4B4D50] focus:outline-none transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${
+          isOpen ? 'bg-[var(--surface-container-high)]' : ''
         } ${isMono ? 'font-mono' : ''} ${buttonClassName}`}
       >
         <span className="flex items-center gap-2 truncate">
@@ -163,7 +163,7 @@ export function Select<T extends string | number = string>({
           ref={menuRef}
           role="listbox"
           style={menuStyle}
-          className={`${dropUp ? 'origin-bottom-left' : 'origin-top-left'} w-max overflow-y-auto custom-scrollbar bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl shadow-2xl shadow-black/80 p-1 space-y-0.5 animate-in fade-in zoom-in-95 duration-150 ${menuClassName}`}
+          className={`${dropUp ? 'origin-bottom-left' : 'origin-top-left'} w-max overflow-y-auto custom-scrollbar bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl p-1 space-y-0.5 animate-in fade-in zoom-in-95 duration-150 ${menuClassName}`}
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;

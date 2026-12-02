@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../api/apiClient';
+import { DateTimePicker } from '../ui/DateTimePicker';
 import {
   Calendar,
   Clock,
@@ -179,11 +180,10 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Thời gian cuộc hẹn (theo giờ trên thiết bị của bạn)
                   </label>
-                  <input
+                  <DateTimePicker
                     required
-                    type="datetime-local"
                     value={time}
-                    onChange={(e) => setTime(e.target.value)}
+                    onChange={setTime}
                     className={inputClass}
                   />
                 </div>
