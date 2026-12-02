@@ -4,7 +4,17 @@ import { useApp } from '../../context/AppContext';
 import { ApiError } from '../../api/apiClient';
 import { subscriptionApi, type PricingPreviewDto, type UpgradeOrderDto } from '../../api/subscriptionApi';
 import type { SubscriptionPlanDto } from '../../types';
-import { X, Copy, Tag, Clock } from 'lucide-react';
+import { X, Copy, Tag, Clock, Check, ArrowLeft } from 'lucide-react';
+
+const parseFeatures = (raw?: string): string[] => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
 
 const createRequestId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -16,6 +26,7 @@ export const CheckoutModal: React.FC = () => {
   const { activeModal, closeModal, showToast } = useApp();
   const [plans, setPlans] = useState<SubscriptionPlanDto[]>([]);
   const [planId, setPlanId] = useState('');
+  const [step, setStep] = useState<'plans' | 'confirm'>('plans');
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [preview, setPreview] = useState<PricingPreviewDto | null>(null);
@@ -29,6 +40,7 @@ export const CheckoutModal: React.FC = () => {
     if (activeModal !== 'checkout') return;
     let active = true;
     setOrder(null);
+    setStep('plans');
     setError('');
     setCoupon('');
     setAppliedCoupon('');
@@ -188,6 +200,9 @@ export const CheckoutModal: React.FC = () => {
   };
 
   const displayAmount = order ? (order.finalAmount ?? order.amount) : 0;
+  const paidPlans = plans.filter((p) => p.originalPrice > 0);
+  const selectedPlan = paidPlans.find((p) => p.id === planId);
+  const isPlansStep = !order && step === 'plans';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
@@ -195,7 +210,9 @@ export const CheckoutModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Thanh toán gói dịch vụ"
-        className="bg-[var(--surface-container)] text-[var(--text-primary)] rounded-2xl p-6 max-w-md w-full space-y-4"
+        className={`bg-[var(--surface-container)] text-[var(--text-primary)] rounded-2xl p-6 sm:p-7 w-full max-h-[90vh] overflow-y-auto space-y-5 ${
+          isPlansStep && paidPlans.length > 1 ? 'max-w-5xl' : 'max-w-md'
+        }`}
       >
         <div className="flex justify-between items-center">
           <h2 className="text-lg font-bold">Nâng cấp tài khoản</h2>
@@ -286,8 +303,81 @@ export const CheckoutModal: React.FC = () => {
               </button>
             </div>
           </div>
+        ) : isPlansStep ? (
+          <div className="space-y-4">
+            {paidPlans.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">Chưa có gói dịch vụ được cấu hình.</p>
+            ) : (
+              <div className={`grid grid-cols-1 gap-5 items-stretch ${paidPlans.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+                {paidPlans.map((p) => {
+                  const features = parseFeatures(p.featuresJson);
+                  return (
+                    <div
+                      key={p.id}
+                      className={`flex flex-col rounded-2xl p-6 border bg-[var(--surface-canvas)] transition-colors ${
+                        p.isPopular ? 'border-[var(--google-blue)] ring-1 ring-[var(--google-blue)]/40 shadow-lg shadow-blue-950/20' : 'border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      <div className="h-6 flex items-center">
+                        {p.isPopular && (
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--google-blue)]/15 text-[var(--google-blue)]">
+                            Đề xuất
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold leading-snug mt-2 md:min-h-[44px]">{p.name}</h3>
+                      <div className="mt-3 mb-5 flex items-baseline gap-1.5 tabular-nums">
+                        <span className="text-2xl font-bold tracking-tight">{p.originalPrice.toLocaleString('vi-VN')} đ</span>
+                        <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">/ {p.durationMonths} tháng</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlanId(p.id);
+                          clientRequestIdRef.current = createRequestId();
+                          setStep('confirm');
+                        }}
+                        className="w-full px-4 py-2.5 bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium rounded-full text-xs transition-colors cursor-pointer"
+                      >
+                        Chọn gói
+                      </button>
+                      {features.length > 0 && (
+                        <ul className="mt-5 pt-4 border-t border-[var(--border-grid)] space-y-2.5 text-xs leading-relaxed text-[var(--text-secondary)] flex-1">
+                          {features.map((f, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : (
           <>
+            <button
+              type="button"
+              onClick={() => setStep('plans')}
+              className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Chọn lại gói</span>
+            </button>
+
+            {selectedPlan && (
+              <div className="bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold">{selectedPlan.name}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{selectedPlan.durationMonths} tháng</p>
+                </div>
+                <span className="text-sm font-bold">{selectedPlan.originalPrice.toLocaleString('vi-VN')} đ</span>
+              </div>
+            )}
+
             {preview?.campaignTitle && (
               <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-800/50 text-emerald-300 rounded-xl p-2.5 text-xs">
                 <Tag className="w-4 h-4 shrink-0" />
@@ -296,27 +386,6 @@ export const CheckoutModal: React.FC = () => {
                 </span>
               </div>
             )}
-
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Gói dịch vụ
-              <select
-                value={planId}
-                onChange={(e) => {
-                  setPlanId(e.target.value);
-                  clientRequestIdRef.current = createRequestId();
-                }}
-                className="w-full mt-1 bg-[var(--surface-container-high)] border border-[var(--border-subtle)] p-2 rounded text-sm text-[var(--text-primary)]"
-              >
-                <option value="">Chọn gói</option>
-                {plans
-                  .filter((p) => p.originalPrice > 0)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} · {p.originalPrice.toLocaleString('vi-VN')} đ
-                    </option>
-                  ))}
-              </select>
-            </label>
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">Mã giảm giá</label>
