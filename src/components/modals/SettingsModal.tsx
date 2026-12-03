@@ -32,6 +32,9 @@ import {
   CreditCard,
   Check,
   Crown,
+  Camera,
+  Lock,
+  Trash2,
 } from 'lucide-react';
 
 export const SettingsModal: React.FC = () => {
@@ -47,6 +50,7 @@ export const SettingsModal: React.FC = () => {
   const [birthday, setBirthday] = useState<string>(currentUser?.birthday || '');
   const [avatarUrl, setAvatarUrl] = useState<string>(currentUser?.avatarUrl || '');
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
 
   const parsedBirthday = React.useMemo<DatePickerValue>(() => {
     if (birthday) {
@@ -141,9 +145,17 @@ export const SettingsModal: React.FC = () => {
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!await updateProfile(name, email, phone, birthday, avatarUrl)) { showToast('Không thể lưu hồ sơ', 'Vui lòng thử lại', 'error'); return; }
-    closeModal();
-    showToast(t('toasts.profileSavedTitle'), t('toasts.profileSavedDesc'), 'success');
+    setProfileSaving(true);
+    try {
+      if (!await updateProfile(name, email, phone, birthday, avatarUrl)) {
+        showToast('Không thể lưu hồ sơ', 'Vui lòng thử lại', 'error');
+        return;
+      }
+      closeModal();
+      showToast(t('toasts.profileSavedTitle'), t('toasts.profileSavedDesc'), 'success');
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   const themes: { id: ThemeName; name: string; desc: string; previewClass: string }[] = [
@@ -262,83 +274,171 @@ export const SettingsModal: React.FC = () => {
                 <p className="text-xs text-[var(--text-secondary)]">{t('modals.settings.profileSubtitle')}</p>
               </div>
 
-              <HolidayRegionSettings />
-              <form onSubmit={handleProfileSubmit} className="space-y-3 pt-2">
-                <div className="flex items-center gap-3 pb-1">
-                  <div className="w-12 h-12 rounded-full bg-[var(--google-blue-primary)] text-white font-bold flex items-center justify-center overflow-hidden shrink-0">
-                    {avatarUrl ? <img src={getAssetUrl(avatarUrl)} alt={name} className="w-full h-full object-cover" /> : <span>{currentUser?.avatarInitial || 'AN'}</span>}
+              {/* Identity Header Card */}
+              <div className="rounded-xl border border-[var(--border-grid)] bg-[var(--surface-container-low)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-16 h-16 rounded-full bg-[var(--google-blue-primary)] text-white text-lg font-bold flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-[var(--border-subtle)]">
+                    {avatarUrl ? (
+                      <img src={getAssetUrl(avatarUrl)} alt={name || 'Avatar'} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{currentUser?.avatarInitial || 'AN'}</span>
+                    )}
                   </div>
-                  <div className="space-y-1">
-                    <label className="inline-block px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] cursor-pointer font-medium">
-                      {avatarBusy ? 'Đang tải...' : t('modals.settings.avatarChange')}
-                      <input type="file" accept=".png,.jpg,.jpeg,.webp" disabled={avatarBusy} className="hidden" onChange={async (e) => {
-                        const file = e.target.files?.[0]; if (!file) return;
-                        if (file.size > 5 * 1024 * 1024) { showToast('Ảnh quá lớn', t('modals.settings.avatarNote'), 'error'); return; }
-                        setAvatarBusy(true);
-                        try { const res = await authApi.uploadAsset(file); setAvatarUrl(res.url); }
-                        catch (err) { showToast('Upload thất bại', (err as Error).message, 'error'); }
-                        finally { setAvatarBusy(false); e.target.value = ''; }
-                      }} />
-                    </label>
-                    {avatarUrl && <button type="button" onClick={() => setAvatarUrl('')} className="ml-2 text-rose-500 hover:underline cursor-pointer">Xóa</button>}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {name || currentUser?.name || 'Người dùng'}
+                      </p>
+                      {isPremium ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--google-amber)]/15 text-[var(--google-amber)] border border-[var(--google-amber)]/30">
+                          <Crown className="w-3 h-3" aria-hidden="true" />
+                          Premium
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                          Miễn phí
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] truncate">{email}</p>
                     <p className="text-[11px] text-[var(--text-muted)]">{t('modals.settings.avatarNote')}</p>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.nameLabel')}</label>
-                  <Input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container)] hover:bg-[var(--surface-container-high)] cursor-pointer font-medium text-[var(--text-primary)] transition-colors">
+                    {avatarBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5 text-[var(--google-blue)]" aria-hidden="true" />
+                    )}
+                    <span>{avatarBusy ? 'Đang tải...' : t('modals.settings.avatarChange')}</span>
+                    <input
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.webp"
+                      disabled={avatarBusy}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToast('Ảnh quá lớn', t('modals.settings.avatarNote'), 'error');
+                          return;
+                        }
+                        setAvatarBusy(true);
+                        try {
+                          const res = await authApi.uploadAsset(file);
+                          setAvatarUrl(res.url);
+                        } catch (err) {
+                          showToast('Upload thất bại', (err as Error).message, 'error');
+                        } finally {
+                          setAvatarBusy(false);
+                          e.target.value = '';
+                        }
+                      }}
+                    />
+                  </label>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatarUrl('')}
+                      aria-label="Xóa ảnh đại diện"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-[var(--google-rose)] hover:bg-[var(--google-rose)]/10 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Xóa</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Personal Info Form Card */}
+              <form
+                onSubmit={handleProfileSubmit}
+                className="rounded-xl border border-[var(--border-grid)] bg-[var(--surface-container-low)] p-4 space-y-4"
+              >
+                <div className="flex items-center justify-between border-b border-[var(--border-grid)] pb-2.5">
+                  <h5 className="text-xs font-semibold text-[var(--text-primary)]">Thông tin cá nhân</h5>
+                  <span className="text-[11px] text-[var(--text-muted)]">Cập nhật hồ sơ hiển thị</span>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.emailLabel')}</label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    readOnly
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.phoneLabel')}</label>
-                  <Input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-medium text-[var(--text-secondary)]">{t('modals.settings.birthdayLabel')}</label>
-                    <span className="text-[11px] text-[var(--text-muted)]">
-                      Tự động đồng bộ Lịch
-                    </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="profile-name" className="block font-medium text-[var(--text-secondary)]">
+                      {t('modals.settings.nameLabel')}
+                    </label>
+                    <Input
+                      id="profile-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </div>
-                  <DatePicker
-                    value={parsedBirthday}
-                    onChange={handleBirthdayChange}
-                    className="w-full"
-                    buttonClassName="w-full justify-between"
-                  />
-                  <p className="text-[11px] text-[var(--text-secondary)] leading-tight pt-0.5">
-                    {t('modals.settings.birthdayHint')}
-                  </p>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="profile-email" className="block font-medium text-[var(--text-secondary)]">
+                        {t('modals.settings.emailLabel')}
+                      </label>
+                      <span className="text-[11px] text-[var(--text-muted)]">Chỉ đọc</span>
+                    </div>
+                    <Input
+                      id="profile-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      readOnly
+                      rightElement={<Lock className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />}
+                      className="opacity-75 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="profile-phone" className="block font-medium text-[var(--text-secondary)]">
+                      {t('modals.settings.phoneLabel')}
+                    </label>
+                    <Input
+                      id="profile-phone"
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block font-medium text-[var(--text-secondary)]">
+                        {t('modals.settings.birthdayLabel')}
+                      </label>
+                      <span className="text-[11px] text-[var(--google-blue)]">
+                        Tự động đồng bộ Lịch
+                      </span>
+                    </div>
+                    <DatePicker
+                      value={parsedBirthday}
+                      onChange={handleBirthdayChange}
+                      className="w-full"
+                      buttonClassName="w-full justify-between"
+                    />
+                    <p className="text-[11px] text-[var(--text-muted)] leading-tight">
+                      {t('modals.settings.birthdayHint')}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="pt-3">
+                <div className="pt-3 border-t border-[var(--border-grid)] flex items-center justify-end">
                   <button
                     type="submit"
-                    className="bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+                    disabled={profileSaving}
+                    className="inline-flex items-center gap-1.5 bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
                   >
-                    {t('modals.settings.saveProfile')}
+                    {profileSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                    <span>{profileSaving ? 'Đang lưu...' : t('modals.settings.saveProfile')}</span>
                   </button>
                 </div>
               </form>
+
+              <HolidayRegionSettings />
             </div>
           )}
 
