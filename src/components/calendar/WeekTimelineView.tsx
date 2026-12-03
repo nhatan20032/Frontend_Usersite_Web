@@ -23,7 +23,8 @@ const parseEventHour = (evTime: string, targetHourStr: string): boolean => {
 };
 
 export const WeekTimelineView: React.FC = () => {
-  const { eventsData, categoryFilters, selectedDay, selectedMonth, selectedYear, openModal, selectDate } = useApp();
+  const { eventsData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, openModal, selectDate } = useApp();
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const { t } = useLanguage();
 
   const selectedDate = new Date(selectedYear, selectedMonth, selectedDay);
@@ -110,6 +111,11 @@ export const WeekTimelineView: React.FC = () => {
                 if (e.year !== wd.year || e.month !== wd.month || e.day !== wd.day) return false;
                 const catId = e.categoryId || e.type;
                 if (categoryFilters[catId] === false) return false;
+                if (normalizedQuery) {
+                  const titleMatch = e.title.toLowerCase().includes(normalizedQuery);
+                  const descMatch = e.description?.toLowerCase().includes(normalizedQuery);
+                  if (!titleMatch && !descMatch) return false;
+                }
                 return parseEventHour(e.time, h);
               });
 

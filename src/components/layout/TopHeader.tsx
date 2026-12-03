@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -15,6 +15,8 @@ import {
   Bell,
   Menu,
   X,
+  Calendar,
+  CheckSquare,
 } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
 import { syncHubClient } from '../../services/syncHubClient';
@@ -25,6 +27,8 @@ export const TopHeader: React.FC = () => {
     showToast,
     searchQuery,
     setSearchQuery,
+    eventsData,
+    tasksData,
     openModal,
     selectedDay,
     selectedMonth,
@@ -36,12 +40,18 @@ export const TopHeader: React.FC = () => {
     calendarView,
     setCalendarView,
     toggleLeftSidebar,
+    isRightSidebarOpen,
+    toggleRightSidebar,
+    setRightSidebarTab,
   } = useApp();
   const { t, language } = useLanguage();
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState<boolean>(false);
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
 
   const [notifications, setNotifications] = useState<Array<{
     id: string;
@@ -165,6 +175,120 @@ export const TopHeader: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isNotifOpen]);
 
+  useEffect(() => {
+    if (!isSearchFocused) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const insideDesktop = searchBoxRef.current?.contains(target);
+      const insideMobile = mobileSearchBoxRef.current?.contains(target);
+      if (!insideDesktop && !insideMobile) {
+        setIsSearchFocused(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsSearchFocused(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isSearchFocused]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+
+    const matchedEvents = eventsData
+      .filter((ev) => ev.title.toLowerCase().includes(q) || ev.description?.toLowerCase().includes(q))
+      .map((ev) => ({
+        kind: 'event' as const,
+        id: ev.id,
+        title: ev.title,
+        subtitle: `${ev.day}/${ev.month + 1}/${ev.year}${ev.time ? ` • ${ev.time}` : ''}`,
+        day: ev.day,
+        month: ev.month,
+        year: ev.year,
+        isRoutine: ev.type === 'routine',
+      }));
+
+    const matchedTasks = tasksData
+      .filter((task) => task.title.toLowerCase().includes(q) || task.description?.toLowerCase().includes(q))
+      .map((task) => ({
+        kind: 'task' as const,
+        id: task.id,
+        title: task.title,
+        subtitle: task.dueDate || (language === 'vi' ? 'Công việc' : 'Task'),
+        completed: task.completed,
+        dueDate: task.dueDate,
+      }));
+
+    return [...matchedEvents, ...matchedTasks].slice(0, 8);
+  }, [searchQuery, eventsData, tasksData, language]);
+
+  const handleSelectSearchResult = (item: (typeof searchResults)[number]) => {
+    if (item.kind === 'event') {
+      selectDate(item.day, item.month, item.year);
+      openModal('detail', item.id);
+    } else {
+      if (item.dueDate) {
+        const parsed = new Date(item.dueDate);
+        if (!isNaN(parsed.getTime())) {
+          selectDate(parsed.getDate(), parsed.getMonth(), parsed.getFullYear());
+        }
+      }
+      setRightSidebarTab('tasks');
+      if (!isRightSidebarOpen) toggleRightSidebar();
+    }
+    setIsSearchFocused(false);
+    setIsMobileSearchOpen(false);
+  };
+
+  const renderSearchDropdown = () => {
+    if (!isSearchFocused || !searchQuery.trim()) return null;
+    return (
+      <div className="absolute left-0 right-0 top-full mt-1.5 bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-xl shadow-2xl overflow-hidden z-50 max-h-80 overflow-y-auto custom-scrollbar">
+        {searchResults.length === 0 ? (
+          <div className="px-4 py-3 text-xs text-[var(--text-muted)] text-center">
+            {language === 'vi'
+              ? `Không tìm thấy kết quả cho "${searchQuery.trim()}"`
+              : `No results found for "${searchQuery.trim()}"`}
+          </div>
+        ) : (
+          <div className="py-1 divide-y divide-[var(--border-grid)]/50">
+            {searchResults.map((item) => (
+              <button
+                key={`${item.kind}-${item.id}`}
+                type="button"
+                onClick={() => handleSelectSearchResult(item)}
+                className="w-full px-3.5 py-2.5 text-left hover:bg-[var(--surface-container-high)] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                {item.kind === 'event' ? (
+                  <Calendar
+                    className={`w-4 h-4 shrink-0 ${item.isRoutine ? 'text-[#D96B27]' : 'text-[var(--google-blue)]'}`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckSquare
+                    className={`w-4 h-4 shrink-0 ${item.completed ? 'text-[var(--google-green)]' : 'text-[var(--text-secondary)]'}`}
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className={`text-xs font-medium truncate ${item.kind === 'task' && item.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">{item.subtitle}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const runNotifMutation = async (fn: () => Promise<void>, errorTitle: string) => {
     pendingMutationsRef.current += 1;
     notifSeqRef.current += 1;
@@ -285,17 +409,35 @@ export const TopHeader: React.FC = () => {
       </div>
 
       {/* 2. Center: Google Search Pill */}
-      <div className="hidden md:flex items-center flex-1 max-w-md mx-2">
+      <div ref={searchBoxRef} className="hidden md:flex items-center flex-1 max-w-md mx-2 relative">
         <div className="relative w-full">
-          <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={() => setIsSearchFocused(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setIsSearchFocused(true);
+            }}
             placeholder={t('header.searchPlaceholder') || 'Tìm kiếm sự kiện, công việc...'}
-            className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-10 pr-4 py-2 text-xs placeholder-[var(--text-muted)] transition-colors focus:outline-none focus:bg-[var(--surface-container-high)]"
+            className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-10 pr-9 py-2 text-xs placeholder-[var(--text-muted)] transition-colors focus:outline-none focus:bg-[var(--surface-container-high)]"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setIsSearchFocused(false);
+              }}
+              aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-full cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
+        {renderSearchDropdown()}
       </div>
 
       {/* 3. Right: View switcher, Settings, Profile */}
@@ -473,14 +615,18 @@ export const TopHeader: React.FC = () => {
 
       {/* Mobile Slide-Down Search Bar */}
       {isMobileSearchOpen && (
-        <div className="absolute top-full left-0 right-0 bg-[var(--surface-canvas)] border-b border-[var(--border-grid)] px-3 py-2 z-40 md:hidden shadow-lg animate-in fade-in slide-in-from-top-1 duration-150">
+        <div ref={mobileSearchBoxRef} className="absolute top-full left-0 right-0 bg-[var(--surface-canvas)] border-b border-[var(--border-grid)] px-3 py-2 z-40 md:hidden shadow-lg animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="relative flex items-center">
             <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 pointer-events-none" />
             <input
               type="text"
               autoFocus
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsSearchFocused(true);
+              }}
               placeholder={t('header.searchPlaceholder') || 'Tìm kiếm sự kiện, công việc...'}
               className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-9 pr-9 py-2 text-xs placeholder-[var(--text-muted)] focus:outline-none focus:bg-[var(--surface-container-high)]"
             />
@@ -488,6 +634,7 @@ export const TopHeader: React.FC = () => {
               type="button"
               onClick={() => {
                 setSearchQuery('');
+                setIsSearchFocused(false);
                 setIsMobileSearchOpen(false);
               }}
               aria-label={language === 'vi' ? 'Đóng tìm kiếm' : 'Close search'}
@@ -496,6 +643,7 @@ export const TopHeader: React.FC = () => {
               <X className="w-4 h-4" />
             </button>
           </div>
+          {renderSearchDropdown()}
         </div>
       )}
     </header>

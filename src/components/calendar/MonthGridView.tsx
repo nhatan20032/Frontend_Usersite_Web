@@ -10,7 +10,8 @@ const monthNamesShortEn = [
 ];
 
 export const MonthGridView: React.FC = () => {
-  const { eventsData, tasksData, categoryFilters, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent } = useApp();
+  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent } = useApp();
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const { language, t } = useLanguage();
   const { currentUser } = useAuth();
 
@@ -101,12 +102,22 @@ export const MonthGridView: React.FC = () => {
             if (e.year !== selectedYear || e.month !== selectedMonth || e.day !== d) return false;
             const catId = e.categoryId || e.type;
             if (categoryFilters[catId] === false) return false;
+            if (normalizedQuery) {
+              const titleMatch = e.title.toLowerCase().includes(normalizedQuery);
+              const descMatch = e.description?.toLowerCase().includes(normalizedQuery);
+              if (!titleMatch && !descMatch) return false;
+            }
             return true;
           });
 
           const dayTasks = tasksData.filter((t) => {
             const catId = t.categoryId || 'task';
             if (categoryFilters[catId] === false) return false;
+            if (normalizedQuery) {
+              const titleMatch = t.title.toLowerCase().includes(normalizedQuery);
+              const descMatch = t.description?.toLowerCase().includes(normalizedQuery);
+              if (!titleMatch && !descMatch) return false;
+            }
             const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
             if (t.dueDate === 'Hôm nay' && isRealToday) return true;
             const taskDate = new Date(t.dueDate);

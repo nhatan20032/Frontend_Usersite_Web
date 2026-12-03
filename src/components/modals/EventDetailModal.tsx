@@ -26,6 +26,25 @@ const monthNamesEn = [
   'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+const renderDescriptionWithLinks = (text: string) => {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return parts.map((part, idx) =>
+    /^https?:\/\//.test(part) ? (
+      <a
+        key={idx}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[var(--google-blue)] hover:underline break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)] rounded-xs"
+      >
+        {part}
+      </a>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+};
+
 export const EventDetailModal: React.FC = () => {
   const { activeModal, activeEventId, closeModal, eventsData, deleteEvent, selectedMonth, respondToEvent } = useApp();
   const { language, t } = useLanguage();
@@ -59,12 +78,12 @@ export const EventDetailModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label={event.title}
-        className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-md w-full rounded-2xl p-6 space-y-4 relative shadow-2xl text-[var(--text-primary)]"
+        className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-md w-full max-h-[85vh] overflow-y-auto custom-scrollbar rounded-2xl p-6 space-y-4 relative shadow-2xl text-[var(--text-primary)]"
       >
         <button
           onClick={closeModal}
           aria-label={language === 'vi' ? 'Đóng chi tiết sự kiện' : 'Close event details'}
-          className="absolute top-4 right-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] cursor-pointer transition-colors"
+          className="absolute top-4 right-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
         >
           <X className="w-5 h-5" />
         </button>
@@ -113,7 +132,7 @@ export const EventDetailModal: React.FC = () => {
               )}
             </span>
           </div>
-          <h3 className="text-base font-bold text-[var(--text-primary)] pt-0.5 leading-snug">{event.title}</h3>
+          <h3 className="text-base font-bold text-[var(--text-primary)] pt-0.5 leading-snug [overflow-wrap:anywhere]">{event.title}</h3>
         </div>
 
         {/* Event Details Content */}
@@ -169,9 +188,9 @@ export const EventDetailModal: React.FC = () => {
           ) : (
             <div className="space-y-2.5">
               {event.location && (
-                <div className="flex items-center gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#81C995] shrink-0" />
-                  <span>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#81C995] shrink-0 mt-0.5" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
                     {t('modals.detail.location')}: <b className="text-[var(--text-primary)]">{event.location}</b>
                   </span>
                 </div>
@@ -201,9 +220,15 @@ export const EventDetailModal: React.FC = () => {
               )}
 
               {event.description && (
-                <div className="bg-[#161718] border border-[var(--border-grid)] p-2.5 rounded-lg text-xs text-[var(--text-secondary)] space-y-1">
-                  <span className="text-[11px] text-[var(--text-muted)] uppercase font-semibold block">{language === 'vi' ? 'Ghi chú' : 'Description'}</span>
-                  <p className="text-[var(--text-primary)] whitespace-pre-wrap">{event.description}</p>
+                <div className="bg-[var(--surface-container-low)] border border-[var(--border-grid)] p-3 rounded-xl text-xs text-[var(--text-secondary)] space-y-1.5">
+                  <span className="text-[11px] text-[var(--text-muted)] uppercase tracking-wide font-semibold block">
+                    {language === 'vi' ? 'Ghi chú' : 'Description'}
+                  </span>
+                  <div className="max-h-48 overflow-y-auto custom-scrollbar pr-1">
+                    <p className="text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
+                      {renderDescriptionWithLinks(event.description)}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -254,14 +279,14 @@ export const EventDetailModal: React.FC = () => {
         <div className="flex gap-2 pt-2 border-t border-[var(--border-grid)]">
           {event.backendId && !event.isShared && !event.isInvited && <button
             onClick={handleDelete}
-            className="bg-[var(--surface-container-high)] hover:bg-[#D93025] text-[#F28B82] hover:text-white border border-[#3A3B3D] hover:border-transparent font-medium px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="bg-[var(--surface-container-high)] hover:bg-[#D93025] text-[#F28B82] hover:text-white border border-[#3A3B3D] hover:border-transparent font-medium px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-rose)]"
           >
             <Trash2 className="w-4 h-4" />
             <span>{t('common.delete')}</span>
           </button>}
           <button
             onClick={closeModal}
-            className="flex-1 bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] font-semibold py-2 rounded-lg text-xs border border-[#3A3B3D] transition-colors cursor-pointer"
+            className="flex-1 bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] font-semibold py-2 rounded-lg text-xs border border-[#3A3B3D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
           >
             {t('common.close')}
           </button>
