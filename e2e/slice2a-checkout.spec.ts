@@ -129,6 +129,7 @@ test('Checkout displays Campaign discount, handles PRICE_CHANGED re-confirmation
   await expect(page.getByTestId('plan-badge')).toHaveText('FREE');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:upgrade-required')));
   await page.locator('.fixed button').filter({ hasText: /Nâng cấp|Upgrade/i }).click();
+  await page.getByRole('button', { name: 'Chọn gói', exact: true }).click();
 
   await expect(page.getByText('Flash Sale 20%', { exact: true })).toBeVisible();
   await expect(page.getByTestId('checkout-final-amount')).toHaveText('80.000 đ');
@@ -186,6 +187,7 @@ test('Zero-VND order activates immediately without showing QR', async ({ page })
   await expect(page.getByTestId('plan-badge')).toHaveText('FREE');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:upgrade-required')));
   await page.locator('.fixed button').filter({ hasText: /Nâng cấp|Upgrade/i }).click();
+  await page.getByRole('button', { name: 'Chọn gói', exact: true }).click();
   await page.getByPlaceholder('Nhập mã nếu có').fill('FREE100');
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByTestId('checkout-final-amount')).toHaveText('0 đ');
