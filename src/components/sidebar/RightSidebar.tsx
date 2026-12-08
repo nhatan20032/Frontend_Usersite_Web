@@ -129,51 +129,62 @@ export const RightSidebar: React.FC = () => {
       ) : (
         <div className="w-full h-full flex flex-col space-y-3.5 overflow-y-auto">
 
-          {/* 1. Google Tasks Companion Panel Header */}
-          <div className="flex items-center justify-between border-b border-[var(--border-grid)] pb-3 flex-shrink-0">
-            <div className="flex items-center gap-2">
-              {/* Blue Google Tasks style icon */}
-              <div className="w-6 h-6 rounded-full bg-[var(--google-blue-primary)] flex items-center justify-center text-white shadow-xs">
-                <CheckSquare className="w-3.5 h-3.5" />
+          {/* 1. Google Tasks Companion Panel Header (2-Tier) */}
+          <div className="flex flex-col gap-2.5 border-b border-[var(--border-grid)] pb-3 flex-shrink-0">
+            <div className="flex items-center justify-between gap-2.5 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                {/* Blue Google Tasks style icon */}
+                <div className="w-8 h-8 rounded-lg bg-[var(--google-blue-primary)] flex items-center justify-center text-white shadow-xs shrink-0">
+                  <CheckSquare className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold text-sm text-[var(--text-primary)] leading-tight truncate">
+                    {t('sidebar.rightTitle') || 'Google Tasks'}
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-tight truncate mt-0.5">
+                    {t('sidebar.rightSubtitle') || 'Công việc & Deadline'}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-semibold text-sm text-[var(--text-primary)]">{t('sidebar.rightTitle') || 'Google Tasks'}</h3>
-                <p className="text-[11px] text-[var(--text-muted)]">{t('sidebar.rightSubtitle') || 'Công việc & Deadline'}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => openModal('smart-schedule')}
-                className="p-1.5 rounded-full text-[var(--google-blue)] hover:bg-[var(--google-blue-primary)]/15 transition-colors cursor-pointer"
-                title={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
-                aria-label={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
-              >
-                <CalendarClock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              </button>
 
               <button
+                type="button"
+                onClick={() => openModal('create')}
+                className="w-8 h-8 rounded-lg bg-[var(--google-blue-primary)] text-white hover:brightness-110 transition-all flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                title={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
+                aria-label={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
+              >
+                <Plus className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
                 onClick={() => {
                   setIsAiOpen((prev) => !prev);
                   if (!isAiOpen) setAiResult(null);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
+                className={`flex-1 min-w-0 h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors flex items-center justify-center gap-1.5 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)] ${
                   isAiOpen
                     ? 'bg-[var(--google-blue-primary)] text-white border-[var(--google-blue)]'
-                    : 'bg-[var(--google-blue-primary)]/12 text-[var(--google-blue)] border-[var(--google-blue)]/30 hover:border-[var(--google-blue)]'
+                    : 'bg-[var(--google-blue-primary)]/12 text-[var(--google-blue)] border-[var(--google-blue)]/30 hover:bg-[var(--google-blue-primary)]/20 hover:border-[var(--google-blue)]'
                 }`}
                 title="Trợ lý AI Lập kế hoạch (Google Gemini Free)"
               >
-                <Wand2 className="w-4 h-4" strokeWidth={1.5} />
-                <span>AI Planner</span>
+                <Wand2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">AI Planner</span>
               </button>
 
               <button
-                onClick={() => openModal('create')}
-                className="p-1.5 hover:bg-[var(--surface-container-high)] rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                title={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
+                type="button"
+                onClick={() => openModal('smart-schedule')}
+                className="h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer border border-[var(--border-grid)] bg-[var(--surface-container-high)]/60 text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] hover:border-[var(--google-blue)]/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                title={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
+                aria-label={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
               >
-                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <CalendarClock className="w-3.5 h-3.5 text-[var(--google-blue)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>{language === 'vi' ? 'Xếp lịch AI' : 'Smart Schedule'}</span>
               </button>
             </div>
           </div>
@@ -383,11 +394,11 @@ export const RightSidebar: React.FC = () => {
 
 
           {/* 3. Filter Tabs */}
-          <div className="flex items-center gap-1 text-xs border-b border-[var(--border-grid)] pb-2 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-1 text-xs border-b border-[var(--border-grid)] pb-2.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => setFilterTab('all')}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium ${filterTab === 'all'
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${filterTab === 'all'
                 ? 'bg-[var(--surface-container-high)] text-[var(--google-blue)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
@@ -397,7 +408,7 @@ export const RightSidebar: React.FC = () => {
             <button
               type="button"
               onClick={() => setFilterTab('pending')}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium ${filterTab === 'pending'
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${filterTab === 'pending'
                 ? 'bg-[var(--surface-container-high)] text-[var(--google-blue)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
@@ -407,7 +418,7 @@ export const RightSidebar: React.FC = () => {
             <button
               type="button"
               onClick={() => setFilterTab('high')}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium ${filterTab === 'high'
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${filterTab === 'high'
                 ? 'bg-[var(--surface-container-high)] text-[#F28B82]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
