@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { eventApi } from '../../api/eventApi';
 import { OsmLocationMap } from '../ui/OsmLocationMap';
 import {
   X,
@@ -47,8 +48,10 @@ const renderDescriptionWithLinks = (text: string) => {
 };
 
 export const EventDetailModal: React.FC = () => {
-  const { activeModal, activeEventId, closeModal, eventsData, deleteEvent, selectedMonth, respondToEvent } = useApp();
+  const { activeModal, activeEventId, closeModal, eventsData, deleteEvent, selectedMonth, respondToEvent, retrySync, showToast } = useApp();
   const { language, t } = useLanguage();
+  const [travelMinutes, setTravelMinutes] = React.useState<number>(30);
+  const [savingTravelAlert, setSavingTravelAlert] = React.useState(false);
 
   const monthNames = language === 'vi' ? monthNamesVi : monthNamesEn;
 
@@ -236,6 +239,46 @@ export const EventDetailModal: React.FC = () => {
                       <span className="font-medium text-[#FDD663]">{event.alertTime}</span>
                     </div>
                   )}
+                </div>
+              )}
+
+              {event.backendId && (
+                <div className="bg-[#161718] border border-[var(--border-grid)] p-2.5 rounded-xl flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                    <Navigation className="w-3.5 h-3.5 text-[#FDD663]" />
+                    <span>{language === 'vi' ? 'Nhắc di chuyển (PRO)' : 'Travel Alert (PRO)'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={travelMinutes}
+                      onChange={(e) => setTravelMinutes(Number(e.target.value))}
+                      className="h-7 px-2 rounded-lg bg-[#242527] border border-[var(--border-subtle)] text-[11px] text-[var(--text-primary)]"
+                    >
+                      <option value={15}>15 phút</option>
+                      <option value={30}>30 phút</option>
+                      <option value={45}>45 phút</option>
+                      <option value={60}>60 phút</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={savingTravelAlert}
+                      onClick={async () => {
+                        setSavingTravelAlert(true);
+                        try {
+                          const res = await eventApi.configureTravelAlert(event.backendId!, travelMinutes);
+                          await retrySync();
+                          showToast('Cảnh báo di chuyển', res.message || `Đã bật nhắc trước ${travelMinutes} phút`, 'success');
+                        } catch {
+                          // apiClient handles UPGRADE_REQUIRED -> LimitModal
+                        } finally {
+                          setSavingTravelAlert(false);
+                        }
+                      }}
+                      className="h-7 px-2.5 rounded-lg bg-[var(--google-blue-primary)] text-white text-[11px] font-medium cursor-pointer disabled:opacity-50"
+                    >
+                      {savingTravelAlert ? '...' : 'Bật'}
+                    </button>
+                  </div>
                 </div>
               )}
 
