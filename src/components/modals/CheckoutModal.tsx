@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { ApiError } from '../../api/apiClient';
-import { subscriptionApi, type PricingPreviewDto, type UpgradeOrderDto } from '../../api/subscriptionApi';
+import { subscriptionApi, type PricingPreviewDto } from '../../api/subscriptionApi';
 import type { SubscriptionPlanDto } from '../../types';
-import { X, Copy, Tag, Clock, Check, ArrowLeft } from 'lucide-react';
+import { X, Tag, Check, ArrowLeft } from 'lucide-react';
 
 const parseFeatures = (raw?: string): string[] => {
   if (!raw) return [];
@@ -31,15 +31,12 @@ export const CheckoutModal: React.FC = () => {
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [preview, setPreview] = useState<PricingPreviewDto | null>(null);
   const [pending, setPending] = useState(false);
-  const [order, setOrder] = useState<UpgradeOrderDto | null>(null);
   const [error, setError] = useState('');
-  const [remainingSec, setRemainingSec] = useState<number | null>(null);
   const clientRequestIdRef = useRef<string>(createRequestId());
 
   useEffect(() => {
     if (activeModal !== 'checkout') return;
     let active = true;
-    setOrder(null);
     setStep('plans');
     setError('');
     setCoupon('');
@@ -64,7 +61,7 @@ export const CheckoutModal: React.FC = () => {
   }, [activeModal]);
 
   useEffect(() => {
-    if (activeModal !== 'checkout' || !planId || order) return;
+    if (activeModal !== 'checkout' || !planId) return;
     let active = true;
     setError('');
     subscriptionApi
@@ -78,21 +75,7 @@ export const CheckoutModal: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [activeModal, planId, appliedCoupon, order]);
-
-  useEffect(() => {
-    if (!order?.expiresAt || order.status !== 'PENDING') {
-      setRemainingSec(null);
-      return;
-    }
-    const update = () => {
-      const diff = Math.max(0, Math.floor((new Date(order.expiresAt!).getTime() - Date.now()) / 1000));
-      setRemainingSec(diff);
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [order]);
+  }, [activeModal, planId, appliedCoupon]);
 
   useEffect(() => {
     if (activeModal !== 'checkout') return;
@@ -130,7 +113,7 @@ export const CheckoutModal: React.FC = () => {
     setPending(true);
     setError('');
     try {
-      const res = await subscriptionApi.upgrade(planId, appliedCoupon || undefined, 3, {
+      const res = await subscriptionApi.upgrade(planId, appliedCoupon || undefined, 1, {
         clientRequestId: clientRequestIdRef.current,
         expectedFinalAmount: preview?.finalAmount,
         expectedDurationMonths: preview?.durationMonths,
@@ -143,7 +126,12 @@ export const CheckoutModal: React.FC = () => {
         return;
       }
 
-      setOrder(res);
+      if (res.paymentUrl) {
+        window.location.href = res.paymentUrl;
+        return;
+      }
+
+      setError('Không tạo được liên kết thanh toán VNPay. Vui lòng kiểm tra cấu hình máy chủ.');
     } catch (e) {
       if (e instanceof ApiError && e.data?.errorCode === 'PRICE_CHANGED' && e.data?.preview) {
         setPreview(e.data.preview as PricingPreviewDto);
@@ -157,52 +145,9 @@ export const CheckoutModal: React.FC = () => {
     }
   };
 
-  const check = async () => {
-    if (!order || pending) return;
-    setPending(true);
-    setError('');
-    try {
-      const result = await subscriptionApi.getTransactionStatus(order.transactionCode);
-      if (result.isSuccess) {
-        await refreshProfile();
-        showToast('Thanh toán thành công', result.planName || '', 'success');
-        closeModal();
-      } else if (result.isExpired) {
-        setOrder(null);
-        clientRequestIdRef.current = createRequestId();
-        setError('Đơn hàng đã hết hạn thanh toán. Vui lòng tạo đơn mới.');
-      } else if (result.reconciliationStatus === 'PENDING') {
-        setError('Hệ thống đã ghi nhận chuyển khoản và đang đối soát hỗ trợ.');
-      } else {
-        setError(`Trạng thái thanh toán: ${result.status}`);
-      }
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const cancelOrder = async () => {
-    if (!order || pending) return;
-    setPending(true);
-    setError('');
-    try {
-      await subscriptionApi.cancelTransaction(order.transactionCode);
-      setOrder(null);
-      clientRequestIdRef.current = createRequestId();
-      showToast('Đã hủy đơn hàng', 'Ưu đãi/mã giảm giá đã được giải phóng.', 'info');
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const displayAmount = order ? (order.finalAmount ?? order.amount) : 0;
   const paidPlans = plans.filter((p) => p.originalPrice > 0);
   const selectedPlan = paidPlans.find((p) => p.id === planId);
-  const isPlansStep = !order && step === 'plans';
+  const isPlansStep = step === 'plans';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
@@ -229,81 +174,7 @@ export const CheckoutModal: React.FC = () => {
             {error}
           </p>
         )}
-        {order ? (
-          <div className="space-y-3.5 text-center">
-            {order.vietQrUrl && (
-              <div className="bg-white p-3 rounded-xl inline-block shadow-md">
-                <img src={order.vietQrUrl} alt="Mã QR thanh toán VietQR" className="w-56 mx-auto" />
-              </div>
-            )}
-            {remainingSec !== null && (
-              <div className="flex items-center justify-center gap-1.5 text-xs text-amber-400 font-medium">
-                <Clock className="w-3.5 h-3.5" />
-                <span>
-                  Hết hạn sau: {Math.floor(remainingSec / 60)}:{String(remainingSec % 60).padStart(2, '0')}
-                </span>
-              </div>
-            )}
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between bg-[var(--surface-container-high)] p-2 rounded-lg border border-[var(--border-subtle)]">
-                <span className="text-[var(--text-secondary)]">Số tiền:</span>
-                <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--google-blue)]">
-                  <span>{displayAmount.toLocaleString('vi-VN')} đ</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(displayAmount.toString());
-                      showToast('Đã sao chép', 'Số tiền chuyển khoản', 'success');
-                    }}
-                    title="Sao chép số tiền"
-                    aria-label="Sao chép số tiền"
-                    className="p-1 hover:bg-[var(--surface-container)] rounded text-[var(--text-muted)] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center justify-between bg-[var(--surface-container-high)] p-2 rounded-lg border border-[var(--border-subtle)]">
-                <span className="text-[var(--text-secondary)]">Nội dung CK:</span>
-                <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--text-primary)]">
-                  <span className="text-xs truncate max-w-[180px]">{order.transactionCode}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(order.transactionCode);
-                      showToast('Đã sao chép', 'Mã giao dịch', 'success');
-                    }}
-                    title="Sao chép nội dung chuyển khoản"
-                    aria-label="Sao chép nội dung chuyển khoản"
-                    className="p-1 hover:bg-[var(--surface-container)] rounded text-[var(--text-muted)] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Gói dịch vụ sẽ được kích hoạt tự động sau khi hệ thống nhận được giao dịch.
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={pending}
-                onClick={cancelOrder}
-                className="border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)] font-medium rounded-lg p-3 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Hủy đơn
-              </button>
-              <button
-                disabled={pending}
-                onClick={check}
-                className="flex-1 bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium rounded-lg p-3 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {pending ? 'Đang kiểm tra giao dịch…' : 'Kiểm tra trạng thái thanh toán'}
-              </button>
-            </div>
-          </div>
-        ) : isPlansStep ? (
+        {isPlansStep ? (
           <div className="space-y-4">
             {paidPlans.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">Chưa có gói dịch vụ được cấu hình.</p>
@@ -436,10 +307,10 @@ export const CheckoutModal: React.FC = () => {
               className="bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white font-medium rounded-lg p-3 w-full text-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {pending
-                ? 'Đang xử lý…'
+                ? 'Đang chuyển hướng VNPay…'
                 : preview?.finalAmount === 0
                   ? 'Kích hoạt gói ngay (0 đ)'
-                  : 'Tạo mã thanh toán VietQR'}
+                  : 'Thanh toán qua VNPay'}
             </button>
           </>
         )}

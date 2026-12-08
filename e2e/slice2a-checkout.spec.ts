@@ -115,7 +115,7 @@ test('Checkout displays Campaign discount, handles PRICE_CHANGED re-confirmation
           durationMonths: 1,
           appliedSource: 'NONE',
           expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-          vietQrUrl: 'https://img.vietqr.io/image/test.png',
+          paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_TxnRef=RP999999',
         },
       };
     },
@@ -135,16 +135,16 @@ test('Checkout displays Campaign discount, handles PRICE_CHANGED re-confirmation
   await expect(page.getByTestId('checkout-final-amount')).toHaveText('80.000 đ');
 
   // First click -> 409 PRICE_CHANGED updates price to 100.000 đ
-  await page.getByRole('button', { name: 'Tạo mã thanh toán VietQR' }).click();
+  await page.getByRole('button', { name: 'Thanh toán qua VNPay' }).click();
   await expect(page.getByText('Giá vừa thay đổi, vui lòng xác nhận lại.')).toBeVisible();
   await expect(page.getByTestId('checkout-final-amount')).toHaveText('100.000 đ');
   expect(capturedHeader).toBe('2');
 
-  // Second click confirms new price -> PENDING QR + cancel works
-  await page.getByRole('button', { name: 'Tạo mã thanh toán VietQR' }).click();
-  await expect(page.getByText('RP999999')).toBeVisible();
-  await page.getByRole('button', { name: 'Hủy đơn' }).click();
-  await expect.poll(() => cancelledCode).toBe('RP999999');
+  // Second click confirms new price -> redirects to VNPay paymentUrl
+  await page.route('https://sandbox.vnpayment.vn/**', (route) => route.fulfill({ status: 200, body: 'VNPay Sandbox' }));
+  await page.getByRole('button', { name: 'Thanh toán qua VNPay' }).click();
+  await expect(page).toHaveURL(/sandbox\.vnpayment\.vn/);
+  void cancelledCode;
 });
 
 test('Zero-VND order activates immediately without showing QR', async ({ page }) => {
@@ -178,7 +178,7 @@ test('Zero-VND order activates immediately without showing QR', async ({ page })
         durationMonths: 1,
         appliedSource: 'COUPON',
         expiresAt: null,
-        vietQrUrl: null,
+        paymentUrl: null,
       },
     }),
   });

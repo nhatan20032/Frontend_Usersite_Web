@@ -30,7 +30,7 @@ export interface UpgradeOrderDto {
   durationMonths: number;
   appliedSource: string;
   expiresAt?: string | null;
-  vietQrUrl?: string | null;
+  paymentUrl?: string | null;
 }
 
 export interface ApplyCouponResult {
@@ -57,7 +57,7 @@ export const subscriptionApi = {
   upgrade(
     planId: string,
     couponCode?: string,
-    gateway: number = 3,
+    gateway: number = 1,
     opts?: { clientRequestId?: string; expectedFinalAmount?: number; expectedDurationMonths?: number }
   ) {
     return apiClient.request<UpgradeOrderDto>('/user/subscriptions/upgrade', {
@@ -67,6 +67,7 @@ export const subscriptionApi = {
         planId,
         couponCode: couponCode?.trim() || undefined,
         gateway,
+        client: 'web',
         clientRequestId: opts?.clientRequestId,
         expectedFinalAmount: opts?.expectedFinalAmount,
         expectedDurationMonths: opts?.expectedDurationMonths,
