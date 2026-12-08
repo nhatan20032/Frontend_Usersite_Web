@@ -78,13 +78,20 @@ export const SettingsModal: React.FC = () => {
   const [revokingOthers, setRevokingOthers] = useState(false);
   const currentDeviceId = localStorage.getItem('web_device_id');
   const [transactions, setTransactions] = useState<Array<{ transactionCode: string; planName: string; amount: number; status: string; createdAt: string }>>([]);
-  const [reminderDefaults, setReminderDefaults] = useState<{ leadMinutes: string; habitReminder: boolean; birthdayReminder: boolean }>(() => {
+  const [reminderDefaults, setReminderDefaults] = useState<{ leadMinutes: string; channels: string[]; habitReminder: boolean; birthdayReminder: boolean }>(() => {
     try {
       const raw = localStorage.getItem('rp_reminder_defaults');
-      if (raw) return { leadMinutes: '15', habitReminder: true, birthdayReminder: false, ...JSON.parse(raw) };
+      if (raw) return { leadMinutes: String(preferences.defaultReminderMinutes ?? 15), channels: preferences.defaultReminderChannels ?? ['PUSH'], habitReminder: true, birthdayReminder: false, ...JSON.parse(raw) };
     } catch { /* ignore malformed storage */ }
-    return { leadMinutes: '15', habitReminder: true, birthdayReminder: false };
+    return { leadMinutes: String(preferences.defaultReminderMinutes ?? 15), channels: preferences.defaultReminderChannels ?? ['PUSH'], habitReminder: true, birthdayReminder: false };
   });
+  useEffect(() => {
+    setReminderDefaults(prev => ({
+      ...prev,
+      leadMinutes: String(preferences.defaultReminderMinutes ?? 15),
+      channels: preferences.defaultReminderChannels?.length ? preferences.defaultReminderChannels : ['PUSH'],
+    }));
+  }, [preferences.defaultReminderMinutes, preferences.defaultReminderChannels]);
   const [notifSaved, setNotifSaved] = useState(false);
   const saveTimerRef = React.useRef<number | null>(null);
 
@@ -95,11 +102,15 @@ export const SettingsModal: React.FC = () => {
   };
 
   const updateReminderDefaults = (patch: Partial<typeof reminderDefaults>) => {
-    setReminderDefaults(prev => {
-      const next = { ...prev, ...patch };
-      localStorage.setItem('rp_reminder_defaults', JSON.stringify(next));
-      return next;
-    });
+    const next = { ...reminderDefaults, ...patch };
+    setReminderDefaults(next);
+    localStorage.setItem('rp_reminder_defaults', JSON.stringify(next));
+    if (patch.leadMinutes !== undefined || patch.channels !== undefined) {
+      void savePreferences({
+        defaultReminderMinutes: Number(next.leadMinutes) || 0,
+        defaultReminderChannels: next.channels,
+      });
+    }
     markNotifSaved();
   };
   useEffect(() => {
@@ -632,6 +643,43 @@ export const SettingsModal: React.FC = () => {
                       className="w-full sm:w-44"
                       aria-label="Thời gian nhắc trước Sự kiện và Deadline"
                     />
+                  </div>
+
+                  <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">Kênh nhắc nhở mặc định</div>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Chọn các kênh nhận thông báo khi tạo công việc mới.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {[
+                        { id: 'PUSH', label: 'Push' },
+                        { id: 'EMAIL', label: 'Email' },
+                        { id: 'IN_APP', label: 'In-App' },
+                      ].map((ch) => {
+                        const active = reminderDefaults.channels.includes(ch.id);
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => {
+                              const next = active
+                                ? (reminderDefaults.channels.length > 1 ? reminderDefaults.channels.filter(c => c !== ch.id) : reminderDefaults.channels)
+                                : [...reminderDefaults.channels, ch.id];
+                              updateReminderDefaults({ channels: next });
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[var(--google-blue)]/15 border-[var(--google-blue)] text-[var(--google-blue)]'
+                                : 'bg-transparent border-[var(--border-grid)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {ch.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="py-3 flex items-center justify-between gap-4">

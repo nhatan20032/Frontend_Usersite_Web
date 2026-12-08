@@ -35,6 +35,9 @@ export const routineApi = {
   getTemplates() {
     return apiClient.get<any[]>('/user/routines/templates');
   },
+  applyTemplate(id: string) {
+    return apiClient.post<{ message: string; usageCount: number; routines: RoutineDto[] }>(`/user/routines/templates/${id}/apply`);
+  },
   createPremiumRoutine(routineConfig: string) {
     return apiClient.post<{ message: string; config: string }>('/user/routines/premium-routine', routineConfig);
   },

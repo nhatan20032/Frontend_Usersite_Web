@@ -22,7 +22,7 @@ const parseEventHour = (evTime: string, targetHourStr: string): boolean => {
   return h === targetHour;
 };
 
-export const WeekTimelineView: React.FC = () => {
+export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay = false }) => {
   const { eventsData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, openModal, selectDate } = useApp();
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { t } = useLanguage();
@@ -42,22 +42,32 @@ export const WeekTimelineView: React.FC = () => {
     t('calendar.satShort'),
   ];
 
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(startOfWeek);
-    d.setDate(startOfWeek.getDate() + i);
-    return {
-      date: d,
-      day: d.getDate(),
-      month: d.getMonth(),
-      year: d.getFullYear(),
-      dayName: shortNames[d.getDay()],
-    };
-  });
+  const weekDays = singleDay
+    ? [{
+        date: selectedDate,
+        day: selectedDate.getDate(),
+        month: selectedDate.getMonth(),
+        year: selectedDate.getFullYear(),
+        dayName: shortNames[selectedDate.getDay()],
+      }]
+    : Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(startOfWeek);
+        d.setDate(startOfWeek.getDate() + i);
+        return {
+          date: d,
+          day: d.getDate(),
+          month: d.getMonth(),
+          year: d.getFullYear(),
+          dayName: shortNames[d.getDay()],
+        };
+      });
+
+  const gridColsClass = singleDay ? 'grid-cols-[64px_1fr]' : 'grid-cols-[64px_repeat(7,1fr)]';
 
   return (
     <div className="w-full h-full flex flex-col bg-[var(--surface-canvas)] select-none overflow-hidden">
       {/* 1. Sticky Week Day Column Headers */}
-      <div className="grid grid-cols-[64px_repeat(7,1fr)] border-b border-[var(--border-grid)] bg-[var(--surface-canvas)] shrink-0 z-20">
+      <div className={`grid ${gridColsClass} border-b border-[var(--border-grid)] bg-[var(--surface-canvas)] shrink-0 z-20`}>
         <div className="py-2.5 px-2 text-center text-[11px] font-mono font-medium text-[var(--text-muted)] border-r border-[var(--border-grid)] flex items-center justify-center">
           GMT+7
         </div>
@@ -99,7 +109,7 @@ export const WeekTimelineView: React.FC = () => {
       {/* 2. Scrollable Timeline Grid */}
       <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-grid)]/60 custom-scrollbar">
         {hours.map((h) => (
-          <div key={h} className="grid grid-cols-[64px_repeat(7,1fr)] min-h-[52px] group">
+          <div key={h} className={`grid ${gridColsClass} min-h-[52px] group`}>
             {/* Time Label Column */}
             <div className="py-1 px-1.5 text-center text-[11px] font-mono text-[var(--text-muted)] border-r border-[var(--border-grid)] flex items-start justify-center pt-2 select-none">
               {h}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { usePreferences } from '../../context/PreferencesContext';
 import type { Priority } from '../../types';
 import { eventApi } from '../../api/eventApi';
 import type { FreeBusyUserDto } from '../../api/eventApi';
@@ -9,6 +10,7 @@ import { Select } from '../ui/Select';
 import { Input } from '../ui/Input';
 import { DatePicker } from '../ui/DatePicker';
 import { ColorPicker } from '../ui/ColorPicker';
+import { OsmLocationMap } from '../ui/OsmLocationMap';
 import {
   X,
   Clock,
@@ -81,6 +83,7 @@ export const CreateEventModal: React.FC = () => {
     connectedFriends,
   } = useApp();
   const { language } = useLanguage();
+  const { preferences } = usePreferences();
 
   const [activeTab, setActiveTab] = useState<'event' | 'task' | 'appointment'>('event');
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -91,6 +94,10 @@ export const CreateEventModal: React.FC = () => {
   const [priority, setPriority] = useState<Priority>('medium');
   const [frequency, setFrequency] = useState<string>('none');
   const [location, setLocation] = useState<string>('');
+  const [latitude, setLatitude] = useState<number | undefined>(undefined);
+  const [longitude, setLongitude] = useState<number | undefined>(undefined);
+  const [travelTime, setTravelTime] = useState<string>('');
+  const [showMapPicker, setShowMapPicker] = useState<boolean>(false);
   const [description, setDescription] = useState<string>('');
   const [guestEmail, setGuestEmail] = useState<string>('');
   const [guests, setGuests] = useState<string[]>([]);
@@ -102,7 +109,8 @@ export const CreateEventModal: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('event');
   const [status, setStatus] = useState<'busy' | 'free'>('busy');
   const [visibility, setVisibility] = useState<'private' | 'friends' | 'public'>('private');
-  const [reminder, setReminder] = useState<string>('30m');
+  const [reminder, setReminder] = useState<string>('15m');
+  const [reminderChannels, setReminderChannels] = useState<string[]>(['PUSH']);
 
   // Subtasks State for Task Tab
   const [subtaskList, setSubtaskList] = useState<string[]>([]);
@@ -141,13 +149,18 @@ export const CreateEventModal: React.FC = () => {
           // parse due time
           const match = task.dueDate.match(/\d{2}:\d{2} [AP]M/);
           if (match) setDueTime(match[0]);
-          if (task.reminders?.includes('60m') || task.reminders?.includes('Email')) {
+          if (task.reminders?.includes('1d')) {
+            setReminder('1d');
+          } else if (task.reminders?.includes('60m') || task.reminders?.includes('Email')) {
             setReminder('60m');
           } else if (task.reminders?.includes('15m')) {
             setReminder('15m');
-          } else {
+          } else if (task.reminders?.includes('30m')) {
             setReminder('30m');
+          } else {
+            setReminder('15m');
           }
+          setReminderChannels(task.reminderChannels && task.reminderChannels.length > 0 ? task.reminderChannels : ['PUSH']);
         } else {
           console.error("Task not found for editing", activeEditItem);
           setErrorMsg(`Không tìm thấy công việc cần sửa (ID: ${activeEditItem.id})`);
@@ -161,6 +174,10 @@ export const CreateEventModal: React.FC = () => {
           setEndTime(event.endTime || '10:00 AM');
           setPriority(event.priority || 'medium');
           setLocation(event.location || '');
+          setLatitude(event.latitude);
+          setLongitude(event.longitude);
+          setTravelTime(event.travelTime || '');
+          setShowMapPicker(false);
           setDescription(event.description || '');
           setSelectedColor(event.colorTag || '#8AB4F8');
           setSelectedCategory(event.categoryId || event.type || 'event');
@@ -203,6 +220,10 @@ export const CreateEventModal: React.FC = () => {
       setPriority('medium');
       setFrequency('none');
       setLocation('');
+      setLatitude(undefined);
+      setLongitude(undefined);
+      setTravelTime('');
+      setShowMapPicker(false);
       setDescription('');
       setGuestEmail('');
       setGuests([]);
@@ -212,7 +233,9 @@ export const CreateEventModal: React.FC = () => {
       setSelectedCategory(activeTab === 'task' ? 'task' : 'event');
       setStatus('busy');
       setVisibility('private');
-      setReminder('30m');
+      const defMin = preferences.defaultReminderMinutes ?? 15;
+      setReminder(defMin === 1440 ? '1d' : `${defMin}m`);
+      setReminderChannels(preferences.defaultReminderChannels?.length ? preferences.defaultReminderChannels : ['PUSH']);
       setSubtaskList([]);
       setNewSubtaskInput('');
     }
@@ -352,6 +375,7 @@ export const CreateEventModal: React.FC = () => {
         dueDate: new Date(selectedYear, selectedMonth, selectedDay, Number(dueTime.split(':')[0]), Number(dueTime.split(':')[1].slice(0, 2))).toISOString(),
         priority,
         reminders: reminderText,
+        reminderChannels: reminder === 'none' ? undefined : reminderChannels,
         subtasks: subtaskList.map((st, idx) => ({ id: idx + 1, title: st, completed: false })),
         colorTag: selectedColor,
         categoryId: selectedCategory || 'task',
@@ -399,6 +423,9 @@ export const CreateEventModal: React.FC = () => {
       streak: 1,
       completed: false,
       location: location.trim() || undefined,
+      latitude,
+      longitude,
+      travelTime: travelTime.trim() || undefined,
 
       alertTime: reminder === '1d' ? 'Trước 1 ngày' : reminder === '30m' ? 'Trước 30 phút' : reminder === 'none' ? undefined : 'Trước 15 phút',
       frequency: freqText,
@@ -835,16 +862,54 @@ export const CreateEventModal: React.FC = () => {
 
               {/* Row 3: Location (Chỉ dành cho Sự kiện) */}
               {activeTab === 'event' && (
-                <div className="flex items-center gap-3.5">
-                  <MapPin className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
-                  <div className="flex-1">
-                    <Input
-                      type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder={language === 'vi' ? 'Thêm vị trí hoặc phòng họp...' : 'Add location...'}
-                    />
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3.5">
+                    <MapPin className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
+                    <div className="flex-1 flex items-center gap-2">
+                      <Input
+                        type="text"
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder={language === 'vi' ? 'Thêm vị trí hoặc phòng họp...' : 'Add location...'}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowMapPicker((p) => !p)}
+                        className="h-9 px-2.5 rounded-lg border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--google-blue)] hover:bg-[var(--google-blue)]/10 shrink-0 cursor-pointer"
+                      >
+                        {showMapPicker ? 'Ẩn bản đồ' : (latitude != null ? 'Đã ghim' : 'Chọn bản đồ')}
+                      </button>
+                    </div>
                   </div>
+                  {(showMapPicker || latitude != null) && (
+                    <div className="pl-8 space-y-2">
+                      {showMapPicker && (
+                        <OsmLocationMap
+                          lat={latitude}
+                          lng={longitude}
+                          interactive
+                          onPick={(lat, lng, label) => {
+                            setLatitude(lat);
+                            setLongitude(lng);
+                            if (label) setLocation(label);
+                          }}
+                        />
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="text"
+                          value={travelTime}
+                          onChange={(e) => setTravelTime(e.target.value)}
+                          placeholder="Thời gian di chuyển dự kiến (vd: 20 phút)"
+                        />
+                        {latitude != null && longitude != null && (
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                            {latitude.toFixed(4)}, {longitude.toFixed(4)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1042,6 +1107,8 @@ export const CreateEventModal: React.FC = () => {
                       buttonClassName="h-8 px-2.5 text-[11px]"
                       onChange={setReminder}
                       options={[
+                        { value: 'none', label: language === 'vi' ? 'Không nhắc' : 'No reminder' },
+                        { value: '5m', label: language === 'vi' ? '5 phút trước' : '5 min before' },
                         { value: '15m', label: language === 'vi' ? '15 phút trước' : '15 min before' },
                         { value: '30m', label: language === 'vi' ? '30 phút trước' : '30 min before' },
                         { value: '60m', label: language === 'vi' ? '1 giờ trước' : '1 hour before' },
@@ -1049,6 +1116,37 @@ export const CreateEventModal: React.FC = () => {
                       ]}
                       prefixIcon={<Bell className="w-3.5 h-3.5 text-[var(--google-blue)]" />}
                     />
+                    {activeTab === 'task' && reminder !== 'none' && (
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {[
+                          { id: 'PUSH', label: 'Push' },
+                          { id: 'EMAIL', label: 'Email' },
+                          { id: 'IN_APP', label: 'In-App' },
+                        ].map((ch) => {
+                          const active = reminderChannels.includes(ch.id);
+                          return (
+                            <button
+                              key={ch.id}
+                              type="button"
+                              onClick={() =>
+                                setReminderChannels((prev) =>
+                                  prev.includes(ch.id)
+                                    ? (prev.length > 1 ? prev.filter((x) => x !== ch.id) : prev)
+                                    : [...prev, ch.id]
+                                )
+                              }
+                              className={`h-8 px-2.5 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[var(--google-blue)]/15 border-[var(--google-blue)] text-[var(--google-blue)]'
+                                  : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {ch.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -13,6 +13,7 @@ export interface EventDto {
   locationText?: string;
   latitude?: number;
   longitude?: number;
+  travelTimeText?: string;
   startTime: string;
   endTime: string;
   recurrenceRule?: string;

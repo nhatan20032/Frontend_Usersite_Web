@@ -4,7 +4,8 @@ import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { MiniCalendarPicker } from '../ui/MiniCalendarPicker';
 import { ColorPicker } from '../ui/ColorPicker';
-import { PanelLeftClose, Plus, ChevronDown, Trash2, Palette, Check, X } from 'lucide-react';
+import { PanelLeftClose, Plus, ChevronDown, Trash2, Palette, Check, X, Sparkles, Flame } from 'lucide-react';
+import { subscriptionApi } from '../../api/subscriptionApi';
 
 const PRESET_COLORS = [
   '#8AB4F8', // Blue
@@ -35,6 +36,7 @@ export const LeftSidebar: React.FC = () => {
     toggleFriendCalendar,
     syncStatus,
     retrySync,
+    tasksData,
   } = useApp();
   const { t, language } = useLanguage();
 
@@ -43,6 +45,34 @@ export const LeftSidebar: React.FC = () => {
   const [isOtherCalendarsOpen, setIsOtherCalendarsOpen] = React.useState(true);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = React.useState(false);
   const [newCategoryName, setNewCategoryName] = React.useState('');
+  const [flashSale, setFlashSale] = React.useState<{ title: string; discountPercent?: number } | null>(null);
+
+  React.useEffect(() => {
+    if (currentRole !== 'FREE_USER') {
+      setFlashSale(null);
+      return;
+    }
+    let active = true;
+    subscriptionApi.getPlans().then((plans: any[]) => {
+      if (!active || !Array.isArray(plans)) return;
+      const promo = plans.find((p) =>
+        (p.campaignTitle && String(p.campaignTitle).trim().length > 0) ||
+        (typeof p.discountedPrice === 'number' && typeof p.originalPrice === 'number' && p.discountedPrice < p.originalPrice)
+      );
+      if (promo) {
+        const pct = promo.originalPrice > 0 && typeof promo.discountedPrice === 'number'
+          ? Math.round(((promo.originalPrice - promo.discountedPrice) / promo.originalPrice) * 100)
+          : undefined;
+        setFlashSale({
+          title: promo.campaignTitle || 'Ưu đãi nâng cấp PRO',
+          discountPercent: pct && pct > 0 ? pct : undefined,
+        });
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [currentRole]);
+
+  const pendingTaskCount = tasksData.filter((tk) => !tk.completed).length;
   const [newCategoryColor, setNewCategoryColor] = React.useState('#8AB4F8');
   const createMenuRef = React.useRef<HTMLDivElement>(null);
 
@@ -362,6 +392,54 @@ export const LeftSidebar: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* 3.5. Free Quota Meter & Flash Sale Upsell */}
+      {currentRole === 'FREE_USER' && (
+        <div className="mb-2 space-y-2 shrink-0">
+          {flashSale && (
+            <button
+              type="button"
+              onClick={() => openModal('upgrade')}
+              className="w-full text-left p-2.5 rounded-xl bg-gradient-to-r from-[#E37400]/20 to-[#F28B82]/15 border border-[#E37400]/40 hover:border-[#E37400] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex items-center gap-1 text-[11px] font-bold text-[#FDD663]">
+                  <Flame className="w-3.5 h-3.5 text-[#E37400]" />
+                  Flash Sale{flashSale.discountPercent ? ` -${flashSale.discountPercent}%` : ''}
+                </span>
+                <span className="text-[10px] font-semibold text-[#E37400]">Nâng cấp →</span>
+              </div>
+              <p className="text-[11px] text-[var(--text-primary)] truncate mt-0.5">{flashSale.title}</p>
+            </button>
+          )}
+          <div className="p-2.5 rounded-xl bg-[var(--surface-container)] border border-[var(--border-grid)]">
+            <div className="flex items-center justify-between text-[11px] mb-1">
+              <span className="text-[var(--text-secondary)]">
+                {language === 'vi' ? 'Hạn mức Free' : 'Free Quota'}
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {pendingTaskCount}/10 {language === 'vi' ? 'việc' : 'tasks'}
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-[var(--border-grid)] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  pendingTaskCount >= 9 ? 'bg-[#F28B82]' : 'bg-[var(--google-blue-primary)]'
+                }`}
+                style={{ width: `${Math.min(100, (pendingTaskCount / 10) * 100)}%` }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => openModal('upgrade')}
+              className="mt-1.5 w-full flex items-center justify-center gap-1 py-1 rounded-lg text-[11px] font-medium text-[var(--google-blue)] hover:bg-[var(--google-blue)]/10 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>{language === 'vi' ? 'Mở khóa không giới hạn' : 'Unlock unlimited'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 4. Sync / Plan Status Footer */}
       <div className="pt-2 border-t border-[var(--border-grid)] text-[11px] text-[var(--text-muted)] flex items-center justify-between shrink-0 px-1">

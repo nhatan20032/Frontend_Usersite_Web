@@ -11,12 +11,27 @@ export const uiId = (id: string): number => {
   return ids.get(id)!;
 };
 export const priorityNumber = (priority: string) => priority === 'high' ? 2 : priority === 'low' ? 0 : 1;
-export const taskFromDto = (t: TaskDto): TaskItem => ({
-  id: uiId(t.id), backendId: t.id, title: t.title, description: t.description,
-  dueDate: t.dueDate || '', priority: Number(t.priority) >= 2 ? 'high' : Number(t.priority) === 0 ? 'low' : 'medium',
-  completed: t.status === 1, categoryId: t.categoryId, colorTag: t.colorTag, reminders: t.reminderMinutesBefore == null ? undefined : `${t.reminderMinutesBefore}m`,
-  subtasks: (t.subTasks || []).map(s => ({ id: uiId(s.id), backendId: s.id, title: s.title, completed: s.status === 1 })),
-});
+const normalizeChannel = (ch: number | string): string | null => {
+  if (ch === 0 || String(ch).toUpperCase() === 'PUSH') return 'PUSH';
+  if (ch === 2 || String(ch).toUpperCase() === 'EMAIL') return 'EMAIL';
+  if (ch === 4 || String(ch).toUpperCase() === 'IN_APP' || String(ch).toUpperCase() === 'INAPP') return 'IN_APP';
+  return null;
+};
+
+export const taskFromDto = (t: TaskDto): TaskItem => {
+  const channels = (t.reminders || [])
+    .map(r => normalizeChannel(r.channel))
+    .filter((c): c is string => Boolean(c));
+  const uniqueChannels = channels.length > 0 ? Array.from(new Set(channels)) : (t.reminderChannels?.length ? t.reminderChannels : ['PUSH']);
+  return {
+    id: uiId(t.id), backendId: t.id, title: t.title, description: t.description,
+    dueDate: t.dueDate || '', priority: Number(t.priority) >= 2 ? 'high' : Number(t.priority) === 0 ? 'low' : 'medium',
+    completed: t.status === 1, categoryId: t.categoryId, colorTag: t.colorTag,
+    reminders: t.reminderMinutesBefore == null ? undefined : (t.reminderMinutesBefore === 1440 ? '1d' : `${t.reminderMinutesBefore}m`),
+    reminderChannels: uniqueChannels,
+    subtasks: (t.subTasks || []).map(s => ({ id: uiId(s.id), backendId: s.id, title: s.title, completed: s.status === 1 })),
+  };
+};
 export const recurrenceRuleFromFrequency = (frequency?: string): string | undefined => {
   if (!frequency) return undefined;
   const f = frequency.trim().toLowerCase();
@@ -46,7 +61,7 @@ export const eventFromDto = (e: EventDto): CalendarEvent => {
     year: start.getFullYear(), month: start.getMonth(), day: start.getDate(), priority: (e.priority || 0) >= 2 ? 'high' : e.priority === 0 ? 'low' : 'medium',
     categoryId: e.categoryId, attendees: e.attendees, status: e.availabilityStatus, reminderMinutesBefore: e.alertTime ? Math.round((start.getTime() - new Date(e.alertTime).getTime()) / 60000) : undefined,
     alertTime: e.alertTime ? new Date(e.alertTime).toLocaleString() : undefined,
-    location: e.locationText, description: e.description, colorTag: e.colorTag, seriesId: e.seriesId,
+    location: e.locationText, latitude: e.latitude, longitude: e.longitude, travelTime: e.travelTimeText, description: e.description, colorTag: e.colorTag, seriesId: e.seriesId,
     frequency: frequencyFromRecurrenceRule(e.recurrenceRule),
     visibility: e.visibility, isMasked: e.isMasked, ownerId: e.ownerId, ownerName: e.ownerName, isShared: !!e.ownerId,
     attendeeResponses: e.attendeeResponses, isInvited: e.isInvited, myResponseStatus: e.myResponseStatus,
@@ -74,6 +89,9 @@ export const eventPayload = (e: Omit<CalendarEvent, 'id'>) => {
     title: e.title,
     description: e.description,
     locationText: e.location,
+    latitude: e.latitude,
+    longitude: e.longitude,
+    travelTimeText: e.travelTime,
     startTime: start.toISOString(),
     endTime: end.toISOString(),
     recurrenceRule: recurrenceRuleFromFrequency(e.frequency),

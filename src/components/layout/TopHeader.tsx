@@ -446,13 +446,14 @@ export const TopHeader: React.FC = () => {
         <div className="sm:hidden">
           <Select
             value={calendarView}
-            onChange={(val) => setCalendarView(val as 'month' | 'week' | 'agenda')}
+            onChange={(val) => setCalendarView(val as 'day' | 'month' | 'week' | 'agenda')}
             aria-label={language === 'vi' ? 'Chế độ xem lịch' : 'Calendar view'}
             buttonClassName="h-8 px-2 text-[11px] font-medium"
             align="right"
             options={[
-              { value: 'month', label: language === 'vi' ? 'Tháng' : 'Month' },
+              { value: 'day', label: language === 'vi' ? 'Ngày' : 'Day' },
               { value: 'week', label: language === 'vi' ? 'Tuần' : 'Week' },
+              { value: 'month', label: language === 'vi' ? 'Tháng' : 'Month' },
               { value: 'agenda', label: language === 'vi' ? 'Lịch biểu' : 'Schedule' },
             ]}
           />
@@ -460,14 +461,14 @@ export const TopHeader: React.FC = () => {
 
         <div className="hidden sm:flex items-center bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-md p-0.5 text-xs">
           <button
-            onClick={() => setCalendarView('month')}
+            onClick={() => setCalendarView('day')}
             className={`px-2.5 py-1 rounded transition-colors cursor-pointer font-medium ${
-              calendarView === 'month'
+              calendarView === 'day'
                 ? 'bg-[var(--surface-container-high)] text-[var(--google-blue)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            {language === 'vi' ? 'Tháng' : 'Month'}
+            {language === 'vi' ? 'Ngày' : 'Day'}
           </button>
           <button
             onClick={() => setCalendarView('week')}
@@ -478,6 +479,16 @@ export const TopHeader: React.FC = () => {
             }`}
           >
             {language === 'vi' ? 'Tuần' : 'Week'}
+          </button>
+          <button
+            onClick={() => setCalendarView('month')}
+            className={`px-2.5 py-1 rounded transition-colors cursor-pointer font-medium ${
+              calendarView === 'month'
+                ? 'bg-[var(--surface-container-high)] text-[var(--google-blue)] shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {language === 'vi' ? 'Tháng' : 'Month'}
           </button>
           <button
             onClick={() => setCalendarView('agenda')}

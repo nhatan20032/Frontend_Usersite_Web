@@ -11,6 +11,8 @@ export interface TaskDto {
   categoryId?: string;
   colorTag?: string;
   reminderMinutesBefore?: number;
+  reminderChannels?: string[];
+  reminders?: Array<{ channel: number | string }>;
   subTasks?: Array<{ id: string; title: string; status: number }>;
 }
 
@@ -18,10 +20,10 @@ export const taskApi = {
   getTasks() {
     return apiClient.get<TaskDto[]>('/user/tasks');
   },
-  createTask(data: { title: string; description?: string; priority: number; dueDate?: string; parentId?: string; categoryId?: string; colorTag?: string; reminderMinutesBefore?: number }) {
+  createTask(data: { title: string; description?: string; priority: number; dueDate?: string; parentId?: string; categoryId?: string; colorTag?: string; reminderMinutesBefore?: number; reminderChannels?: string[] }) {
     return apiClient.post<TaskDto>('/user/tasks', data);
   },
-  updateTask(id: string, data: { title: string; description?: string; priority: number; dueDate?: string; status: number; categoryId?: string; colorTag?: string; reminderMinutesBefore?: number }) {
+  updateTask(id: string, data: { title: string; description?: string; priority: number; dueDate?: string; status: number; categoryId?: string; colorTag?: string; reminderMinutesBefore?: number; reminderChannels?: string[] }) {
     return apiClient.put<TaskDto>(`/user/tasks/${id}`, data);
   },
   toggleTask(id: string) {

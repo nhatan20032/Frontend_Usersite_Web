@@ -31,7 +31,7 @@ export interface SubscriptionPlanDto {
 
 export type ThemeName = string;
 
-export type CalendarViewMode = 'month' | 'week' | 'agenda';
+export type CalendarViewMode = 'day' | 'month' | 'week' | 'agenda';
 
 export type Priority = 'high' | 'medium' | 'low';
 
@@ -53,6 +53,8 @@ export interface CalendarEvent {
   frequency?: string;
   seriesId?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
   travelTime?: string;
   alertTime?: string;
   description?: string;
@@ -95,6 +97,7 @@ export interface CreateTaskInput {
   dueDate?: string;
   priority?: Priority;
   reminders?: string;
+  reminderChannels?: string[];
   subtasks?: { title: string; completed?: boolean }[];
   colorTag?: string;
   categoryId?: string;
@@ -109,6 +112,7 @@ export interface TaskItem {
   priority: Priority;
   completed: boolean;
   reminders?: string;
+  reminderChannels?: string[];
   subtasks: SubTask[];
   colorTag?: string;
   categoryId?: string;

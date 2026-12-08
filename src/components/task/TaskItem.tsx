@@ -180,7 +180,11 @@ export const TaskItem: React.FC<TaskItemProps> = ({
 
           <div className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-grid)] flex items-center gap-1">
             <Bell className="w-3 h-3 text-[var(--google-blue)]" />
-            <span>{task.reminders || 'Push App'}</span>
+            <span>
+              {(task.reminderChannels && task.reminderChannels.length > 0
+                ? task.reminderChannels.map(c => c === 'IN_APP' ? 'In-App' : c === 'EMAIL' ? 'Email' : 'Push').join(' • ')
+                : 'Push') + (task.reminders ? ` (${task.reminders})` : '')}
+            </span>
           </div>
         </div>
       </div>

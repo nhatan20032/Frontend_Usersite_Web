@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { OsmLocationMap } from '../ui/OsmLocationMap';
 import {
   X,
   Clock,
@@ -190,10 +191,29 @@ export const EventDetailModal: React.FC = () => {
               {event.location && (
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-[#81C995] shrink-0 mt-0.5" />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    {t('modals.detail.location')}: <b className="text-[var(--text-primary)]">{event.location}</b>
-                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="min-w-0 [overflow-wrap:anywhere] block">
+                      {t('modals.detail.location')}: <b className="text-[var(--text-primary)]">{event.location}</b>
+                    </span>
+                    <a
+                      href={
+                        event.latitude != null && event.longitude != null
+                          ? `https://www.google.com/maps/dir/?api=1&destination=${event.latitude},${event.longitude}`
+                          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--google-blue)] hover:underline"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>{language === 'vi' ? 'Chỉ đường (Google Maps)' : 'Directions (Google Maps)'}</span>
+                    </a>
+                  </div>
                 </div>
+              )}
+
+              {event.latitude != null && event.longitude != null && (
+                <OsmLocationMap lat={event.latitude} lng={event.longitude} height={150} />
               )}
 
               {(event.travelTime || event.alertTime) && (

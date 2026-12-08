@@ -27,9 +27,6 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
   onOpenCreateModal: _onOpenCreateModal,
 }) => {
   const {
-    selectedYear,
-    selectedMonth,
-    selectedDay,
     eventsData,
     toggleCheckInRoutine,
     addRoutine,
@@ -45,7 +42,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
     deleteNote,
     toggleNoteChecklistItem,
     searchQuery,
-    addEvent,
+    retrySync,
     showToast,
   } = useApp();
 
@@ -97,26 +94,14 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
   const maxStreak = routines.reduce((max, r) => Math.max(max, r.streak || 0), 0);
 
   const handleApplyTemplate = async (tpl: RoutineTemplate) => {
-    const saved = await addEvent({
-      type: 'routine',
-      title: tpl.title,
-      time: tpl.time,
-      priority: 'high',
-      streak: 1,
-      completed: false,
-      year: selectedYear,
-      month: selectedMonth,
-      day: selectedDay,
-      frequency: tpl.frequency,
-      subroutines: tpl.subroutines.map((title, idx) => ({
-        id: idx + 1,
-        title,
-        completed: false,
-      })),
-    });
-    if (!saved) return;
-    setIsTemplateModalOpen(false);
-    showToast('Áp dụng mẫu thói quen', `Đã thêm "${tpl.title}" vào lịch trình kỷ luật!`, 'success');
+    try {
+      const res = await routineApi.applyTemplate(tpl.id);
+      await retrySync();
+      setIsTemplateModalOpen(false);
+      showToast('Áp dụng mẫu thói quen', res.message || `Đã thêm "${tpl.title}" vào lịch trình kỷ luật!`, 'success');
+    } catch (e) {
+      showToast('Không thể áp dụng mẫu', e instanceof Error ? e.message : 'Lỗi kết nối', 'error');
+    }
   };
 
   // Filtered Notes

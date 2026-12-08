@@ -674,10 +674,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try { await routineApi.deleteSubroutine(target.backendId, subId); await reloadRoutine(id); } catch (e) { reportError(e); }
   };
   const reloadTasks = async () => setTasksData((await taskApi.getTasks()).filter(t => !t.parentId).map(taskFromDto));
+  const parseReminderMinutes = (raw?: string) => {
+    if (!raw || raw === 'none') return undefined;
+    if (raw === '1d') return 1440;
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) ? n : undefined;
+  };
   const addTask = async (input: string | CreateTaskInput, priority: Priority = 'medium') => {
     const data = typeof input === 'string' ? { title: input, priority } : input;
     try {
-      const saved = await taskApi.createTask({ title: data.title, priority: priorityNumber(data.priority || 'medium'), dueDate: data.dueDate || undefined, categoryId: data.categoryId, colorTag: data.colorTag, reminderMinutesBefore: data.reminders ? parseInt(data.reminders) || undefined : undefined });
+      const saved = await taskApi.createTask({ title: data.title, priority: priorityNumber(data.priority || 'medium'), dueDate: data.dueDate || undefined, categoryId: data.categoryId, colorTag: data.colorTag, reminderMinutesBefore: parseReminderMinutes(data.reminders), reminderChannels: data.reminderChannels });
       await reloadTasks();
       for (const sub of data.subtasks || []) await taskApi.createTask({ title: sub.title, priority: 1, parentId: saved.id });
       await reloadTasks();
@@ -700,7 +706,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = tasksData.find(t => t.id === id); if (!target?.backendId) return false;
     try {
       const next = { ...target, ...updated };
-      await taskApi.updateTask(target.backendId, { title: next.title, description: next.description, priority: priorityNumber(next.priority), status: next.completed ? 1 : 0, dueDate: next.dueDate || undefined, categoryId: next.categoryId, colorTag: next.colorTag, reminderMinutesBefore: next.reminders ? parseInt(next.reminders) || undefined : undefined });
+      await taskApi.updateTask(target.backendId, { title: next.title, description: next.description, priority: priorityNumber(next.priority), status: next.completed ? 1 : 0, dueDate: next.dueDate || undefined, categoryId: next.categoryId, colorTag: next.colorTag, reminderMinutesBefore: parseReminderMinutes(next.reminders), reminderChannels: next.reminderChannels });
       if (updated.subtasks) {
         for (let i = 0; i < updated.subtasks.length; i++) {
           const sub = updated.subtasks[i]; const old = target.subtasks[i];

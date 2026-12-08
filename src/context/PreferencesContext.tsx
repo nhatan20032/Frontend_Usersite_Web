@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useAuth } from './AuthContext';
 import { assetUrl, settingsApi, type Preferences } from '../api/settingsApi';
 import { syncHubClient } from '../services/syncHubClient';
-const initial: Preferences = { currentTheme: 'default', language: 'vi', enableSound: true, availableThemes: [] };
+const initial: Preferences = { currentTheme: 'default', language: 'vi', enableSound: true, defaultReminderMinutes: 15, defaultReminderChannels: ['PUSH'], availableThemes: [] };
 const Context = createContext<{ preferences: Preferences; save: (data: Parameters<typeof settingsApi.save>[0]) => Promise<boolean> } | null>(null);
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const { currentUser } = useAuth();

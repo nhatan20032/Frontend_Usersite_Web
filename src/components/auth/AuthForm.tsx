@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../api/authApi';
 import { Eye, EyeOff } from 'lucide-react';
 
 export const AuthForm: React.FC = () => {
   const { loginWithApi, registerWithApi } = useAuth();
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [register, setRegister] = useState(false);
+  const [forgotStep, setForgotStep] = useState<'none' | 'email' | 'reset'>('none');
+  const [resetOtp, setResetOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -18,11 +22,31 @@ export const AuthForm: React.FC = () => {
     if (pending) return;
     setPending(true);
     setError('');
-    const ok = register
-      ? await registerWithApi(email, password, fullName, undefined, referralCode || undefined)
-      : await loginWithApi(email, password);
-    setPending(false);
-    if (!ok) setError('Email hoặc mật khẩu không chính xác.');
+    setInfo('');
+    try {
+      if (forgotStep === 'email') {
+        const res = await authApi.forgotPassword(email.trim());
+        setInfo(res.message || 'Mã xác nhận đã được gửi về email của bạn.');
+        setForgotStep('reset');
+        return;
+      }
+      if (forgotStep === 'reset') {
+        const res = await authApi.resetPassword(email.trim(), resetOtp.trim(), password);
+        setInfo(res.message || 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.');
+        setForgotStep('none');
+        setPassword('');
+        setResetOtp('');
+        return;
+      }
+      const ok = register
+        ? await registerWithApi(email, password, fullName, undefined, referralCode || undefined)
+        : await loginWithApi(email, password);
+      if (!ok) setError('Email hoặc mật khẩu không chính xác.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.');
+    } finally {
+      setPending(false);
+    }
   };
 
   const inputClass =
@@ -35,14 +59,26 @@ export const AuthForm: React.FC = () => {
           RoutinePulse
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-          {register ? 'Đăng ký tài khoản' : 'Đăng nhập vào hệ thống'}
+          {forgotStep !== 'none'
+            ? 'Khôi phục mật khẩu'
+            : register ? 'Đăng ký tài khoản' : 'Đăng nhập vào hệ thống'}
         </h1>
         <p className="text-xs text-[var(--text-secondary)]">
-          {register
-            ? 'Khởi tạo không gian làm việc cá nhân và quản lý kỷ luật.'
-            : 'Chào mừng quay trở lại với lịch trình làm việc của bạn.'}
+          {forgotStep === 'email'
+            ? 'Nhập email tài khoản để nhận mã xác thực đặt lại mật khẩu.'
+            : forgotStep === 'reset'
+              ? 'Nhập mã OTP vừa nhận và mật khẩu mới (tối thiểu 8 ký tự).'
+              : register
+                ? 'Khởi tạo không gian làm việc cá nhân và quản lý kỷ luật.'
+                : 'Chào mừng quay trở lại với lịch trình làm việc của bạn.'}
         </p>
       </div>
+
+      {info && (
+        <div role="status" className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300">
+          {info}
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="p-3 rounded-lg bg-red-500/15 border border-red-500/30 text-xs text-red-300">
@@ -92,29 +128,61 @@ export const AuthForm: React.FC = () => {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-[var(--text-secondary)]">Mật khẩu</label>
-          <div className="relative">
+        {forgotStep === 'reset' && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Mã xác nhận (OTP)</label>
             <input
               required
-              type={showPassword ? 'text' : 'password'}
-              minLength={register ? 8 : undefined}
-              autoComplete={register ? 'new-password' : 'current-password'}
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${inputClass} pr-10`}
+              placeholder="Nhập mã OTP từ email"
+              value={resetOtp}
+              onChange={(e) => setResetOtp(e.target.value)}
+              className={inputClass}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
           </div>
-        </div>
+        )}
+
+        {forgotStep !== 'email' && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                {forgotStep === 'reset' ? 'Mật khẩu mới' : 'Mật khẩu'}
+              </label>
+              {!register && forgotStep === 'none' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotStep('email');
+                    setError('');
+                    setInfo('');
+                  }}
+                  className="text-[11px] text-[var(--google-blue)] hover:underline cursor-pointer"
+                >
+                  Quên mật khẩu?
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <input
+                required
+                type={showPassword ? 'text' : 'password'}
+                minLength={register || forgotStep === 'reset' ? 8 : undefined}
+                autoComplete={register || forgotStep === 'reset' ? 'new-password' : 'current-password'}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${inputClass} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+        )}
 
         <button
           disabled={pending}
@@ -123,22 +191,43 @@ export const AuthForm: React.FC = () => {
           {pending ? (
             <span>Đang xử lý…</span>
           ) : (
-            <span>{register ? 'Đăng ký tài khoản' : 'Đăng nhập'}</span>
+            <span>
+              {forgotStep === 'email'
+                ? 'Gửi mã xác nhận'
+                : forgotStep === 'reset'
+                  ? 'Đặt lại mật khẩu'
+                  : register ? 'Đăng ký tài khoản' : 'Đăng nhập'}
+            </span>
           )}
         </button>
       </form>
 
       <div className="pt-2 text-center text-xs">
-        <button
-          type="button"
-          onClick={() => {
-            setRegister(!register);
-            setError('');
-          }}
-          className="text-[var(--google-blue)] hover:underline font-medium cursor-pointer"
-        >
-          {register ? 'Đã có tài khoản? Đăng nhập ngay' : 'Chưa có tài khoản? Tạo tài khoản mới'}
-        </button>
+        {forgotStep !== 'none' ? (
+          <button
+            type="button"
+            onClick={() => {
+              setForgotStep('none');
+              setError('');
+              setInfo('');
+            }}
+            className="text-[var(--google-blue)] hover:underline font-medium cursor-pointer"
+          >
+            Quay lại đăng nhập
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setRegister(!register);
+              setError('');
+              setInfo('');
+            }}
+            className="text-[var(--google-blue)] hover:underline font-medium cursor-pointer"
+          >
+            {register ? 'Đã có tài khoản? Đăng nhập ngay' : 'Chưa có tài khoản? Tạo tài khoản mới'}
+          </button>
+        )}
       </div>
     </div>
   );
