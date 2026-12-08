@@ -7,6 +7,7 @@ import { LimitModal } from './LimitModal';
 import { SettingsModal } from './SettingsModal';
 import { RecurringActionModal } from './RecurringActionModal';
 import { AppointmentScheduleModal } from './AppointmentScheduleModal';
+import { SmartScheduleModal } from './SmartScheduleModal';
 
 export const ModalManager: React.FC = () => {
   const { openModal } = useApp();
@@ -26,6 +27,7 @@ export const ModalManager: React.FC = () => {
       <SettingsModal />
       <RecurringActionModal />
       <AppointmentScheduleModal />
+      <SmartScheduleModal />
     </>
   );
 };

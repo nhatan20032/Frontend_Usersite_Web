@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Calendar,
+  CalendarClock,
   CheckSquare,
 } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
@@ -501,6 +502,18 @@ export const TopHeader: React.FC = () => {
             {language === 'vi' ? 'Lịch biểu' : 'Schedule'}
           </button>
         </div>
+
+        {/* AI Smart Scheduling Trigger */}
+        <button
+          type="button"
+          onClick={() => openModal('smart-schedule')}
+          aria-label={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
+          title={language === 'vi' ? 'Xếp lịch thông minh AI' : 'AI Smart Scheduling'}
+          className="h-8 px-2 sm:px-3 rounded-full bg-[var(--google-blue-primary)]/15 hover:bg-[var(--google-blue-primary)]/25 text-[var(--google-blue)] border border-[var(--google-blue)]/30 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <CalendarClock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          <span className="hidden lg:inline">{language === 'vi' ? 'Xếp lịch AI' : 'Smart AI'}</span>
+        </button>
 
         {/* Mobile Search Toggle */}
         <button
