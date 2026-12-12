@@ -3,6 +3,7 @@ import { usePreferences } from '../../context/PreferencesContext';
 import { downloadReceipt } from '../../api/downloads';
 import { BrowserPushSettings } from '../notifications/BrowserPushSettings';
 import { HolidayRegionSettings } from './HolidayRegionSettings';
+import { IcsSyncCard } from './IcsSyncCard';
 import { authApi } from '../../api/authApi';
 import { syncHubClient } from '../../services/syncHubClient';
 import { getAssetUrl } from '../../config/apiConfig';
@@ -569,6 +570,8 @@ export const SettingsModal: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <IcsSyncCard />
             </div>
           )}
 

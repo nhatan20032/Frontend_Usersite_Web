@@ -8,6 +8,9 @@ import { SettingsModal } from './SettingsModal';
 import { RecurringActionModal } from './RecurringActionModal';
 import { AppointmentScheduleModal } from './AppointmentScheduleModal';
 import { SmartScheduleModal } from './SmartScheduleModal';
+import { FocusTimerModal } from './FocusTimerModal';
+import { PersonalAnalyticsModal } from './PersonalAnalyticsModal';
+import { FeedbackModal } from './FeedbackModal';
 
 export const ModalManager: React.FC = () => {
   const { openModal } = useApp();
@@ -28,6 +31,9 @@ export const ModalManager: React.FC = () => {
       <RecurringActionModal />
       <AppointmentScheduleModal />
       <SmartScheduleModal />
+      <FocusTimerModal />
+      <PersonalAnalyticsModal />
+      <FeedbackModal />
     </>
   );
 };

@@ -18,6 +18,9 @@ import {
   Calendar,
   CalendarClock,
   CheckSquare,
+  Timer,
+  BarChart3,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
 import { syncHubClient } from '../../services/syncHubClient';
@@ -614,6 +617,29 @@ export const TopHeader: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Focus Timer & Personal Analytics */}
+        <button
+          onClick={() => openModal('focus')}
+          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer"
+          title="Chế độ Tập trung (Pomodoro)"
+        >
+          <Timer className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => openModal('analytics')}
+          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer"
+          title="Thống kê cá nhân"
+        >
+          <BarChart3 className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => openModal('feedback')}
+          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer"
+          title="Góp ý & Báo lỗi"
+        >
+          <MessageSquarePlus className="w-4 h-4" />
+        </button>
 
         {/* Settings Button */}
         <button

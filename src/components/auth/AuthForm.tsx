@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../api/authApi';
 import { Eye, EyeOff } from 'lucide-react';
 
 export const AuthForm: React.FC = () => {
-  const { loginWithApi, registerWithApi } = useAuth();
+  const { loginWithApi, loginWithGoogle, registerWithApi } = useAuth();
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+  const googleBtnRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [register, setRegister] = useState(false);
@@ -16,6 +18,50 @@ export const AuthForm: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [referralCode, setReferralCode] = useState(new URLSearchParams(window.location.search).get('ref') || '');
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!googleClientId || forgotStep !== 'none' || !googleBtnRef.current) return;
+    const initGoogle = () => {
+      const g = (window as unknown as { google?: { accounts?: { id?: { initialize: (cfg: unknown) => void; renderButton: (el: HTMLElement, opts: unknown) => void } } } }).google;
+      if (!g?.accounts?.id || !googleBtnRef.current) return;
+      g.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (resp: { credential?: string }) => {
+          if (!resp.credential) return;
+          setPending(true);
+          setError('');
+          try {
+            const ok = await loginWithGoogle(resp.credential);
+            if (!ok) setError('Đăng nhập Google thất bại.');
+          } finally {
+            setPending(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      g.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 320,
+        text: 'continue_with',
+      });
+    };
+
+    if ((window as unknown as { google?: unknown }).google) {
+      initGoogle();
+      return;
+    }
+    const scriptId = 'google-gis-script';
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = initGoogle;
+      document.head.appendChild(script);
+    }
+  }, [googleClientId, forgotStep, loginWithGoogle]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,6 +247,17 @@ export const AuthForm: React.FC = () => {
           )}
         </button>
       </form>
+
+      {googleClientId && forgotStep === 'none' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+            <span>hoặc</span>
+            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+          </div>
+          <div ref={googleBtnRef} className="flex justify-center" />
+        </div>
+      )}
 
       <div className="pt-2 text-center text-xs">
         {forgotStep !== 'none' ? (

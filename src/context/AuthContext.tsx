@@ -11,6 +11,7 @@ interface AuthContextType {
   isPremium: boolean;
   isLoggedIn: boolean;
   loginWithApi: (email: string, password: string) => Promise<boolean>;
+  loginWithGoogle: (idToken: string) => Promise<boolean>;
   registerWithApi: (email: string, password: string, fullName: string, phone?: string, referralCode?: string) => Promise<boolean>;
   logout: () => void;
   updateProfile: (name: string, email: string, phone: string, birthday?: string, avatarUrl?: string) => Promise<boolean>;
@@ -69,6 +70,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithApi = async (email: string, password: string): Promise<boolean> => {
     try {
       const res = await authApi.login({ email, password });
+      const nameParts = res.user.fullName.trim().split(' ');
+      const avatarInitial = nameParts.length > 0 ? nameParts[nameParts.length - 1].substring(0, 2).toUpperCase() : 'RP';
+      const user: User = {
+        id: res.user.id,
+        isLoggedIn: true,
+        name: res.user.fullName,
+        email: res.user.email,
+        role: res.user.isPremium ? 'PREMIUM_USER' : 'FREE_USER',
+        subscriptionTier: res.user.subscriptionTier as SubscriptionTier,
+        isPremium: res.user.isPremium,
+        planName: res.user.planName,
+        planExpiresAt: res.user.planExpiresAt,
+        features: res.user.features,
+        avatarInitial,
+        avatarUrl: res.user.avatarUrl,
+      };
+      setCurrentUser(user);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const loginWithGoogle = async (idToken: string): Promise<boolean> => {
+    try {
+      const res = await authApi.googleLogin(idToken);
       const nameParts = res.user.fullName.trim().split(' ');
       const avatarInitial = nameParts.length > 0 ? nameParts[nameParts.length - 1].substring(0, 2).toUpperCase() : 'RP';
       const user: User = {
@@ -154,6 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isPremium,
         isLoggedIn,
         loginWithApi,
+        loginWithGoogle,
         registerWithApi,
         logout,
         updateProfile,
