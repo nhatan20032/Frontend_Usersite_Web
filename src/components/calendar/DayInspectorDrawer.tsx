@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isEventOnDate } from '../../api/calendarMapping';
 import type { CalendarEvent } from '../../types';
 import {
   X,
@@ -62,7 +63,7 @@ export const DayInspectorDrawer: React.FC = () => {
   const weekdayName = targetDate.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { weekday: 'long' });
 
   const dayEvents = eventsData.filter((e) => {
-    if (e.year !== selectedYear || e.month !== selectedMonth || e.day !== selectedDay) return false;
+    if (!isEventOnDate(e, selectedYear, selectedMonth, selectedDay)) return false;
     const catId = e.categoryId || e.type;
     if (categoryFilters[catId] === false) return false;
     return true;

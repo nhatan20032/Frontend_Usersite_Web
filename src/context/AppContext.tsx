@@ -412,7 +412,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           eventApi.getEvents(), routineApi.getRoutines(), taskApi.getTasks(), noteApi.getNotes(), categoryApi.getCategories(),
         ]);
         if (!active || loadSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return;
-        setEventsData(prev => [...prev.filter(e => e.categoryId === 'holiday' || e.categoryId === 'birthday' || Boolean(e.isShared)), ...events.map(eventFromDto), ...routines.map(r => routineFromDto(r, selectedYear, selectedMonth, selectedDay))]);
+        setEventsData(prev => [...prev.filter(e => e.categoryId === 'holiday' || e.categoryId === 'birthday' || Boolean(e.isShared)), ...events.map(eventFromDto), ...routines.map(routineFromDto)]);
         setTasksData(tasks.filter(t => !t.parentId).map(taskFromDto));
         setNotesData(notes.map(mapDtoToKeepNote));
         setCategories([...defaultCategories, ...cats.filter(c => !defaultCategories.some(d => d.id === c.id))]);
@@ -452,7 +452,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubData();
       unsubNotif();
     };
-  }, [currentUser?.id, selectedYear, selectedMonth, selectedDay, refreshFriends]);
+  }, [currentUser?.id, refreshFriends]);
 
   const openRightSidebarTab = (tab: RightSidebarTab) => {
     if (isRightSidebarOpen && rightSidebarTab === tab) {
@@ -611,7 +611,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const saved = await routineApi.createRoutine({ title: event.title, targetTime: event.time,
         frequencyType: event.frequency?.includes('tuần') ? 1 : event.frequency?.includes('3 ngày') ? 2 : 0,
         frequencyValue: event.frequency?.includes('3 ngày') ? 'INTERVAL_3' : undefined, subroutines: event.subroutines });
-      const item = routineFromDto(saved, selectedYear, selectedMonth, selectedDay);
+      const item = routineFromDto(saved);
       setEventsData(prev => [item, ...prev.filter(e => e.backendId !== saved.id)]);
       return true;
     } catch (e) { reportError(e); return false; }
@@ -639,7 +639,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next = { ...target, ...updated };
       if (target.type === 'routine') {
         const saved = await routineApi.updateRoutine(target.backendId, { title: next.title, targetTime: next.time, subroutines: next.subroutines, frequencyType: next.frequency?.includes('tuần') ? 1 : next.frequency?.includes('3 ngày') ? 2 : 0, frequencyValue: next.frequency?.includes('3 ngày') ? 'INTERVAL_3' : undefined });
-        setEventsData(prev => prev.map(e => e.id === id ? routineFromDto(saved, selectedYear, selectedMonth, selectedDay) : e));
+        setEventsData(prev => prev.map(e => e.id === id ? routineFromDto(saved) : e));
       } else {
         const saved = eventFromDto(await eventApi.updateEvent(target.backendId, eventPayload(next)));
         setEventsData(prev => prev.map(e => e.id === id ? saved : e));
@@ -659,7 +659,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const reloadRoutine = async (routineId: number) => {
     const target = eventsData.find(e => e.id === routineId); if (!target?.backendId) return;
     const saved = (await routineApi.getRoutines()).find(r => r.id === target.backendId);
-    if (saved) setEventsData(prev => prev.map(e => e.id === routineId ? routineFromDto(saved, selectedYear, selectedMonth, selectedDay) : e));
+    if (saved) setEventsData(prev => prev.map(e => e.id === routineId ? routineFromDto(saved) : e));
   };
   const addSubroutine = async (id: number, title: string) => {
     const target = eventsData.find(e => e.id === id); if (!target?.backendId || !title.trim()) return;

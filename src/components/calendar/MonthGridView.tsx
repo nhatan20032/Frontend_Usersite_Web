@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { isEventOnDate } from '../../api/calendarMapping';
 import { X, Pencil, Trash2, Bell, Calendar as CalendarIcon } from 'lucide-react';
 
 const monthNamesShortEn = [
@@ -99,7 +100,7 @@ export const MonthGridView: React.FC = () => {
         {/* Current month dynamic days */}
         {currentMonthDays.map((d) => {
           const dayEvents = eventsData.filter((e) => {
-            if (e.year !== selectedYear || e.month !== selectedMonth || e.day !== d) return false;
+            if (!isEventOnDate(e, selectedYear, selectedMonth, d)) return false;
             const catId = e.categoryId || e.type;
             if (categoryFilters[catId] === false) return false;
             if (normalizedQuery) {
@@ -146,7 +147,8 @@ export const MonthGridView: React.FC = () => {
             ...dayTasks.map(t => ({ id: t.id + 10000, title: t.title, itemType: 'task', time: t.dueDate, colorTag: t.colorTag }))
           ];
 
-          const isToday = d === selectedDay; // Or use realToday to highlight actual today, keeping selectedDay for now
+          const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
+          const isSelectedDay = d === selectedDay;
 
           return (
             <div
@@ -162,12 +164,14 @@ export const MonthGridView: React.FC = () => {
                   onClick={(e) => handleInspectDay(e, d, selectedMonth, selectedYear)}
                   title={language === 'vi' ? `Xem chi tiết ngày ${d}` : `Inspect day ${d}`}
                   className={`flex items-center justify-center rounded-full transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                    isToday
+                    isRealToday
                       ? 'w-6 h-6 bg-[var(--google-blue)] text-[#041e49] font-semibold text-xs hover:brightness-105'
+                      : isSelectedDay
+                      ? 'min-w-6 h-6 px-1.5 text-xs font-semibold bg-[var(--google-blue)]/20 text-[var(--google-blue)] ring-1 ring-[var(--google-blue)]'
                       : 'min-w-6 h-6 px-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-highest)] hover:text-white'
                   }`}
                 >
-                  {isToday
+                  {isRealToday
                     ? d
                     : d === 1
                     ? language === 'vi'

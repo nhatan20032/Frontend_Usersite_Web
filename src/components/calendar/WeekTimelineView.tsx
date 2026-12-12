@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isEventOnDate } from '../../api/calendarMapping';
 
 const hours = [
   '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
@@ -118,7 +119,7 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
             {/* 7 Day Columns */}
             {weekDays.map((wd) => {
               const dayHourEvents = eventsData.filter((e) => {
-                if (e.year !== wd.year || e.month !== wd.month || e.day !== wd.day) return false;
+                if (!isEventOnDate(e, wd.year, wd.month, wd.day)) return false;
                 const catId = e.categoryId || e.type;
                 if (categoryFilters[catId] === false) return false;
                 if (normalizedQuery) {

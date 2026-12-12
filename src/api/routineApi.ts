@@ -1,13 +1,20 @@
 import { apiClient } from './apiClient';
 
+export interface RoutineFrequencyConfigDto {
+  daysOfWeek?: number[];
+  intervalDays?: number | null;
+}
+
 export interface RoutineDto {
   id: string;
   targetTime?: string;
   completedToday?: boolean;
   subroutines?: Array<{ id: number; title: string; completed: boolean }>;
   title: string;
-  frequencyType: number; // 0=Daily, 1=Weekly, 2=CustomDays
+  frequencyType: number | string; // 0/'DAILY', 1/'WEEKLY', 2/'CUSTOM_DAYS'
+  frequencyConfig?: RoutineFrequencyConfigDto | null;
   frequencyValue?: string;
+  createdAt?: string;
   streakCount: number;
   maxStreak: number;
   isActive: boolean;

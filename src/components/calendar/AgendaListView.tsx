@@ -1,6 +1,7 @@
-﻿import React from 'react';
+import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isEventOnDate } from '../../api/calendarMapping';
 import {
   CalendarCheck2,
   Calendar as CalendarIcon,
@@ -38,7 +39,7 @@ export const AgendaListView: React.FC = () => {
   const monthNames = language === 'vi' ? monthNamesVi : monthNamesEn;
 
   const filtered = eventsData.filter((e) => {
-    if (e.year !== selectedYear || e.month !== selectedMonth || e.day !== selectedDay) return false;
+    if (!isEventOnDate(e, selectedYear, selectedMonth, selectedDay)) return false;
     const catId = e.categoryId || e.type;
     if (categoryFilters[catId] === false) return false;
     if (searchQuery && !e.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;

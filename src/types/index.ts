@@ -74,6 +74,8 @@ export interface CalendarEvent {
   myResponseStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   organizerEmail?: string;
   organizerName?: string;
+  routineFrequencyType?: 'DAILY' | 'WEEKLY' | 'CUSTOM_DAYS';
+  routineFrequencyConfig?: { daysOfWeek?: number[]; intervalDays?: number | null } | null;
 }
 
 export interface CreateRoutineInput {

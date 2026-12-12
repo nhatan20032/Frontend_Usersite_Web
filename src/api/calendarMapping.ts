@@ -68,11 +68,66 @@ export const eventFromDto = (e: EventDto): CalendarEvent => {
     organizerEmail: e.organizerEmail, organizerName: e.organizerName,
   };
 };
-export const routineFromDto = (r: RoutineDto, year: number, month: number, day: number): CalendarEvent => ({
-  id: uiId(r.id), backendId: r.id, type: 'routine', title: r.title, time: r.targetTime || '07:00',
-  year, month, day, priority: 'medium', streak: r.streakCount, completed: r.completedToday || false,
-  frequency: r.frequencyType === 1 ? 'Hàng tuần' : r.frequencyType === 2 ? 'Tùy chỉnh' : 'Hàng ngày', subroutines: r.subroutines || [],
-});
+const normalizeRoutineFrequency = (ft: number | string): 'DAILY' | 'WEEKLY' | 'CUSTOM_DAYS' => {
+  if (ft === 1 || String(ft).toUpperCase() === 'WEEKLY') return 'WEEKLY';
+  if (ft === 2 || String(ft).toUpperCase() === 'CUSTOM_DAYS') return 'CUSTOM_DAYS';
+  return 'DAILY';
+};
+
+export const routineFromDto = (r: RoutineDto): CalendarEvent => {
+  const parsed = r.createdAt ? new Date(r.createdAt) : new Date();
+  const anchor = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const freqType = normalizeRoutineFrequency(r.frequencyType);
+  return {
+    id: uiId(r.id),
+    backendId: r.id,
+    type: 'routine',
+    title: r.title,
+    time: r.targetTime || '07:00',
+    year: anchor.getFullYear(),
+    month: anchor.getMonth(),
+    day: anchor.getDate(),
+    priority: 'medium',
+    categoryId: 'routine',
+    colorTag: '#FDD663',
+    streak: r.streakCount,
+    completed: r.completedToday || false,
+    frequency: freqType === 'WEEKLY' ? 'Hàng tuần' : freqType === 'CUSTOM_DAYS' ? 'Tùy chỉnh' : 'Hàng ngày',
+    routineFrequencyType: freqType,
+    routineFrequencyConfig: r.frequencyConfig ?? null,
+    subroutines: r.subroutines || [],
+  };
+};
+
+export const isEventOnDate = (e: CalendarEvent, year: number, month: number, day: number): boolean => {
+  if (e.type !== 'routine') {
+    return e.year === year && e.month === month && e.day === day;
+  }
+  const anchorMs = Date.UTC(e.year, e.month, e.day);
+  const targetMs = Date.UTC(year, month, day);
+  const diffDays = Math.round((targetMs - anchorMs) / 86400000);
+  if (diffDays < 0) return false;
+
+  switch (e.routineFrequencyType || 'DAILY') {
+    case 'WEEKLY': {
+      const days = e.routineFrequencyConfig?.daysOfWeek;
+      if (days && days.length > 0) {
+        const iso = ((new Date(year, month, day).getDay() + 6) % 7) + 1;
+        return days.includes(iso);
+      }
+      return diffDays % 7 === 0;
+    }
+    case 'CUSTOM_DAYS': {
+      const interval =
+        e.routineFrequencyConfig?.intervalDays && e.routineFrequencyConfig.intervalDays > 0
+          ? e.routineFrequencyConfig.intervalDays
+          : 3;
+      return diffDays % interval === 0;
+    }
+    default:
+      return true;
+  }
+};
 export const eventPayload = (e: Omit<CalendarEvent, 'id'>) => {
   const dateAt = (time: string) => {
     const match = time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
