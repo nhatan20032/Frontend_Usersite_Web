@@ -686,7 +686,7 @@ export const CreateEventModal: React.FC = () => {
                       {/* Autocomplete Dropdown Bạn bè */}
                       {guestDropdownOpen && filteredFriendSuggestions.length > 0 && (
                         <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-[#202124] border border-[#3C4043] rounded-xl shadow-xl py-1 max-h-40 overflow-y-auto custom-scrollbar">
-                          <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                             {language === 'vi' ? 'Bạn bè gợi ý' : 'Suggested friends'}
                           </div>
                           {filteredFriendSuggestions.map((friend) => (
@@ -707,7 +707,7 @@ export const CreateEventModal: React.FC = () => {
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="text-xs font-medium text-[var(--text-primary)] truncate">{friend.name}</div>
-                                <div className="text-[10px] text-[var(--text-muted)] truncate">{friend.email}</div>
+                                <div className="text-xs text-[var(--text-muted)] truncate">{friend.email}</div>
                               </div>
                             </button>
                           ))}
@@ -725,10 +725,10 @@ export const CreateEventModal: React.FC = () => {
                               key={idx}
                               className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-primary)]"
                             >
-                              <div className="relative w-4 h-4 rounded-full bg-[var(--google-blue)] text-[var(--surface-canvas)] text-[10px] font-bold flex items-center justify-center">
+                              <div className="relative w-4 h-4 rounded-full bg-[var(--google-blue)] text-[var(--surface-canvas)] text-[11px] font-bold flex items-center justify-center">
                                 {guest.charAt(0).toUpperCase()}
                                 {resp === 'ACCEPTED' && (
-                                  <span title="Đã chấp nhận" className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-[#1E8E3E] text-white flex items-center justify-center">
+                                  <span title="Đã chấp nhận" className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-[#15803d] text-white flex items-center justify-center">
                                     <Check className="w-2 h-2" />
                                   </span>
                                 )}
@@ -760,8 +760,8 @@ export const CreateEventModal: React.FC = () => {
 
                     {/* Banner cảnh báo trùng lịch bận (Non-blocking) */}
                     {conflictingGuests.length > 0 && (
-                      <div className="p-2 rounded-lg bg-[#E37400]/15 border border-[#E37400]/30 text-[11px] text-[#FDD663] flex items-start gap-2">
-                        <AlertTriangle className="w-3.5 h-3.5 text-[#E37400] shrink-0 mt-0.5" />
+                      <div className="p-2 rounded-lg bg-[var(--google-amber)]/15 border border-[var(--google-amber)]/30 text-xs text-[var(--google-amber)] flex items-start gap-2">
+                        <AlertTriangle className="w-3.5 h-3.5 text-[var(--google-amber)] shrink-0 mt-0.5" />
                         <span>
                           {language === 'vi'
                             ? `${conflictingGuests.map((c) => c.fullName || c.email).join(', ')} đang có lịch bận trong khung giờ này (vẫn có thể gửi lời mời).`
@@ -773,7 +773,7 @@ export const CreateEventModal: React.FC = () => {
                     {/* Mini Timeline Rảnh/Bận (06:00 - 22:00) giống Google Calendar Find a Time */}
                     {(isLoadingFreeBusy || freeBusyList.some((u) => u.exists)) && (
                       <div className="bg-[#161718] border border-[var(--border-grid)] rounded-xl p-2.5 space-y-2">
-                        <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+                        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                           <span className="font-semibold uppercase tracking-wider">
                             {language === 'vi' ? 'Lịch rảnh / bận trong ngày' : 'Guest Availability'}
                           </span>
@@ -792,7 +792,7 @@ export const CreateEventModal: React.FC = () => {
                         {/* Thước giờ 06h - 22h */}
                         <div className="flex items-center gap-2">
                           <div className="w-20 shrink-0" />
-                          <div className="flex-1 flex justify-between text-[9px] font-mono text-[var(--text-muted)] px-0.5">
+                          <div className="flex-1 flex justify-between text-[11px] font-mono text-[var(--text-muted)] px-0.5">
                             <span>06h</span>
                             <span>10h</span>
                             <span>14h</span>
@@ -817,7 +817,7 @@ export const CreateEventModal: React.FC = () => {
 
                             return (
                               <div key={u.email} className="flex items-center gap-2">
-                                <span className="w-20 shrink-0 text-[10px] text-[var(--text-secondary)] truncate" title={u.email}>
+                                <span className="w-20 shrink-0 text-[11px] text-[var(--text-secondary)] truncate" title={u.email}>
                                   {u.fullName || u.email.split('@')[0]}
                                 </span>
                                 <div className="flex-1 h-5 bg-[#202124] border border-[var(--border-grid)] rounded relative overflow-hidden">
@@ -837,7 +837,7 @@ export const CreateEventModal: React.FC = () => {
                                         <div
                                           key={sIdx}
                                           title={`${slot.title} (${st.toTimeString().slice(0, 5)} - ${en.toTimeString().slice(0, 5)})`}
-                                          className="absolute top-0.5 bottom-0.5 rounded-xs bg-[#5F6368]/80 text-[9px] text-white/90 px-1 truncate flex items-center"
+                                          className="absolute top-0.5 bottom-0.5 rounded-xs bg-[#5F6368]/80 text-[11px] text-white/95 px-1 truncate flex items-center"
                                           style={{ left: `${left}%`, width: `${width}%` }}
                                         >
                                           {slot.title}
@@ -903,7 +903,7 @@ export const CreateEventModal: React.FC = () => {
                           placeholder="Thời gian di chuyển dự kiến (vd: 20 phút)"
                         />
                         {latitude != null && longitude != null && (
-                          <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
                             {latitude.toFixed(4)}, {longitude.toFixed(4)}
                           </span>
                         )}

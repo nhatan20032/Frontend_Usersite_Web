@@ -756,7 +756,7 @@ export const AppointmentScheduleModal: React.FC = () => {
                   <span className={`text-[11px] font-medium uppercase tracking-wider ${d.isToday ? 'text-[var(--google-blue)]' : 'text-[var(--text-secondary)]'}`}>{dayNames[d.dayIndex]}</span>
                   <span
                     className={`w-11 h-11 grid place-items-center rounded-full text-[24px] tabular-nums ${
-                      d.isToday ? 'bg-[var(--google-blue)] text-[#202124]' : 'text-[#e8eaed] hover:bg-[#303134]'
+                      d.isToday ? 'bg-[var(--google-blue-primary)] text-white' : 'text-[#e8eaed] hover:bg-[#303134]'
                     }`}
                   >
                     {d.date.getDate()}

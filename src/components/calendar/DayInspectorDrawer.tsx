@@ -154,12 +154,12 @@ export const DayInspectorDrawer: React.FC = () => {
                 return (
                   <div
                     key={ev.id}
-                    className={`bg-[#242527] border border-[var(--border-subtle)] hover:border-[#3A3B3D] p-3.5 rounded-xl space-y-2 transition-colors border-l-4 ${isRoutine ? 'border-l-[#FDD663]' : 'border-l-[var(--google-blue)]'
-                      }`}
+                    className="bg-[#242527] border border-[var(--border-subtle)] hover:border-[#3A3B3D] p-3.5 rounded-xl space-y-2 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${isRoutine ? 'bg-[var(--google-amber)]' : 'bg-[var(--google-blue)]'}`} aria-hidden="true" />
                           <span className="font-mono text-xs font-bold text-[#FDD663]">
                             {ev.time || '08:00 AM'}
                           </span>
@@ -231,7 +231,7 @@ export const DayInspectorDrawer: React.FC = () => {
                           <button
                             onClick={() => toggleCheckInRoutine(Number(ev.id))}
                             className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${ev.completed
-                                ? 'bg-[#1E8E3E]/20 text-[#81C995] border border-[#1E8E3E]/40'
+                                ? 'bg-[var(--google-green)]/15 text-[var(--google-green)] border border-[var(--google-green)]/30'
                                 : 'bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white shadow-xs'
                               }`}
                           >

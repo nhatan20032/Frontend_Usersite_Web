@@ -391,9 +391,9 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
       case 'work':
         return { label: language === 'vi' ? 'Đồng nghiệp' : 'Work', color: 'bg-[var(--google-blue-primary)]/15 text-[var(--google-blue)] border-[var(--google-blue-primary)]/30' };
       case 'client':
-        return { label: language === 'vi' ? 'Khách hàng' : 'Client', color: 'bg-[#E37400]/15 text-[#FDD663] border-[#E37400]/30' };
+        return { label: language === 'vi' ? 'Khách hàng' : 'Client', color: 'bg-[var(--google-amber)]/15 text-[var(--google-amber)] border-[var(--google-amber)]/30' };
       case 'personal':
-        return { label: language === 'vi' ? 'Cá nhân' : 'Personal', color: 'bg-[#1E8E3E]/15 text-[#81C995] border-[#1E8E3E]/30' };
+        return { label: language === 'vi' ? 'Cá nhân' : 'Personal', color: 'bg-[var(--google-green)]/15 text-[var(--google-green)] border-[var(--google-green)]/30' };
     }
   };
 
@@ -402,11 +402,11 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
       {/* 1. Header */}
       <div className="flex items-center justify-between border-b border-[var(--border-grid)] pb-3 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-[#1E8E3E] flex items-center justify-center text-white shadow-xs">
+          <div className="w-6 h-6 rounded-full bg-[#15803d] flex items-center justify-center text-white shadow-xs">
             <Users className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm text-[var(--text-primary)]">
+            <h3 className="font-semibold text-base text-[var(--text-primary)]">
               {language === 'vi' ? 'Google Contacts' : 'Google Contacts'}
             </h3>
             <p className="text-[11px] text-[var(--text-muted)]">
@@ -515,9 +515,9 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
 
               {/* Trạng thái 2: Không tìm thấy tài khoản */}
               {searchUserResult && !searchUserResult.exists && (
-                <div className="p-3 bg-[#E37400]/15 border border-[#E37400]/30 rounded-xl text-xs text-[#FDD663] space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-3 bg-[var(--google-amber)]/15 border border-[var(--google-amber)]/30 rounded-xl text-xs text-[var(--google-amber)] space-y-1 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center gap-1.5 font-semibold">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-[#E37400]" />
+                    <AlertCircle className="w-4 h-4 shrink-0 text-[var(--google-amber)]" />
                     <span>{language === 'vi' ? 'Không tìm thấy tài khoản' : 'User not found'}</span>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)]">
@@ -572,7 +572,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                             handleAcceptConnect({ id: searchUserResult.contactId, name: searchUserResult.fullName || '' } as any);
                           }
                         }}
-                        className="bg-[#1E8E3E] hover:bg-[#1B7E37] text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer ml-auto"
+                        className="bg-[#15803d] hover:bg-[#166534] text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer ml-auto"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>{language === 'vi' ? 'Chấp nhận kết bạn' : 'Accept Friend'}</span>
@@ -708,7 +708,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 rounded text-xs font-semibold bg-[#1E8E3E] text-white hover:bg-[#1B7E37] cursor-pointer shadow-xs"
+                    className="px-3 py-1 rounded text-xs font-semibold bg-[#15803d] text-white hover:bg-[#166534] cursor-pointer shadow-xs"
                   >
                     {language === 'vi' ? (editingContact ? 'Cập nhật' : 'Lưu liên hệ') : 'Save'}
                   </button>
@@ -817,9 +817,9 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                       <span
                         className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[var(--surface-container)] ${
                           contact.status === 'online'
-                            ? 'bg-[#1E8E3E]'
+                            ? 'bg-[#15803d]'
                             : contact.status === 'busy'
-                            ? 'bg-[#E37400]'
+                            ? 'bg-[#b45309]'
                             : 'bg-[var(--text-muted)]'
                         }`}
                         title={contact.status}
@@ -832,24 +832,24 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                           {contact.name}
                         </h4>
                         <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-full border ${badge.color} font-medium flex-shrink-0`}
+                          className={`text-[11px] px-1.5 py-0.5 rounded-full border ${badge.color} font-medium flex-shrink-0`}
                         >
                           {badge.label}
                         </span>
 
                         {/* Connection status badge */}
                         {isConnected ? (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1E8E3E]/20 text-[#81C995] border border-[#1E8E3E]/40 font-medium flex items-center gap-1">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--google-green)]/15 text-[var(--google-green)] border border-[var(--google-green)]/30 font-medium flex items-center gap-1">
                             <UserCheck className="w-2.5 h-2.5" />
                             <span>{language === 'vi' ? 'Bạn bè' : 'Friend'}</span>
                           </span>
                         ) : isIncoming ? (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#8430CE]/20 text-[#C58AF9] border border-[#8430CE]/40 font-medium flex items-center gap-1">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[#8430CE]/20 text-[#C58AF9] border border-[#8430CE]/40 font-medium flex items-center gap-1">
                             <Mail className="w-2.5 h-2.5" />
                             <span>{language === 'vi' ? 'Lời mời kết bạn' : 'Friend Request'}</span>
                           </span>
                         ) : isOutgoing ? (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#E37400]/20 text-[#FDD663] border border-[#E37400]/40 font-medium flex items-center gap-1">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--google-amber)]/15 text-[var(--google-amber)] border border-[var(--google-amber)]/30 font-medium flex items-center gap-1">
                             <Clock className="w-2.5 h-2.5" />
                             <span>{language === 'vi' ? 'Đang chờ đồng ý' : 'Pending'}</span>
                           </span>
@@ -896,7 +896,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                     <span className="truncate">{contact.email}</span>
                   </div>
 
-                  <div className="flex items-center gap-1 font-mono text-[10px]">
+                  <div className="flex items-center gap-1 font-mono text-[11px]">
                     <Phone className="w-3 h-3 flex-shrink-0" />
                     <span>{contact.phone}</span>
                   </div>
@@ -911,7 +911,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                       </span>
                       <button
                         onClick={() => handleDisconnect(contact)}
-                        className="text-[10px] text-[var(--text-muted)] hover:text-[#F28B82] flex items-center gap-1 hover:underline cursor-pointer"
+                        className="text-[11px] text-[var(--text-muted)] hover:text-[var(--google-rose)] flex items-center gap-1 hover:underline cursor-pointer"
                         title={language === 'vi' ? 'Hủy kết bạn' : 'Unfriend'}
                       >
                         <Unlink className="w-3 h-3" />
@@ -920,19 +920,19 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                     </div>
                   ) : isIncoming ? (
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] text-[#C58AF9] font-medium">
+                      <span className="text-[11px] text-[#C58AF9] font-medium">
                         {language === 'vi' ? 'Đã gửi lời mời kết bạn' : 'Sent you a friend request'}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => handleDisconnect(contact)}
-                          className="text-[10px] text-[var(--text-muted)] hover:text-[#F28B82] px-2 py-0.5 rounded cursor-pointer"
+                          className="text-[11px] text-[var(--text-muted)] hover:text-[var(--google-rose)] px-2 py-0.5 rounded cursor-pointer"
                         >
                           {language === 'vi' ? 'Từ chối' : 'Decline'}
                         </button>
                         <button
                           onClick={() => handleAcceptConnect(contact)}
-                          className="text-[10px] bg-[#1E8E3E] hover:bg-[#1B7E37] text-white px-2.5 py-1 rounded font-semibold cursor-pointer shadow-xs flex items-center gap-1"
+                          className="text-[11px] bg-[#15803d] hover:bg-[#166534] text-white px-2.5 py-1 rounded font-semibold cursor-pointer shadow-xs flex items-center gap-1"
                         >
                           <UserCheck className="w-3 h-3" />
                           <span>{language === 'vi' ? 'Chấp nhận kết bạn' : 'Accept'}</span>
@@ -941,13 +941,13 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                     </div>
                   ) : isOutgoing ? (
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] text-[#FDD663] flex items-center gap-1">
+                      <span className="text-[11px] text-[var(--google-amber)] flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         <span>{language === 'vi' ? 'Đang chờ đối phương chấp nhận' : 'Waiting for response'}</span>
                       </span>
                       <button
                         onClick={() => handleDisconnect(contact)}
-                        className="text-[10px] text-[var(--text-muted)] hover:text-[#F28B82] hover:underline cursor-pointer"
+                        className="text-[11px] text-[var(--text-muted)] hover:text-[var(--google-rose)] hover:underline cursor-pointer"
                         title={language === 'vi' ? 'Thu hồi lời mời kết bạn' : 'Cancel request'}
                       >
                         <span>{language === 'vi' ? 'Thu hồi' : 'Cancel'}</span>
@@ -957,7 +957,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
                     <div className="flex items-center justify-end w-full">
                       <button
                         onClick={() => handleRequestConnect(contact)}
-                        className="text-[10px] text-[var(--google-blue)] hover:text-[#A8C7FA] hover:bg-[var(--google-blue-primary)]/15 px-2 py-0.5 rounded transition-colors flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] text-[var(--google-blue)] hover:bg-[var(--google-blue-primary)]/15 px-2 py-0.5 rounded transition-colors flex items-center gap-1 cursor-pointer"
                         title={language === 'vi' ? 'Gửi lời mời kết bạn' : 'Add friend'}
                       >
                         <UserPlus className="w-3 h-3" />

@@ -19,7 +19,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const save = async (data: Parameters<typeof settingsApi.save>[0]) => {
     const id = account.current;
     try {
-      if (!id) { setPreferences(p => ({ ...p, language: data.language ?? p.language })); return true; }
+      if (!id) { setPreferences(p => ({ ...p, language: data.language ?? p.language, currentTheme: data.themeCode ?? p.currentTheme })); return true; }
       const updated = await settingsApi.save(data);
       if (id === account.current) { setPreferences(updated); setError(''); return true; }
       return false;
@@ -32,8 +32,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     root.dataset.theme = builtin.includes(preferences.currentTheme) ? preferences.currentTheme : 'default';
     document.body.className = document.body.className.replace(/theme-[\w-]+/g, '').trim();
     if (builtin.includes(preferences.currentTheme) && preferences.currentTheme !== 'default') document.body.classList.add(`theme-${preferences.currentTheme}`);
-    const palette = theme?.palette;
-    const colors: Record<string, string | undefined> = { '--google-blue': palette?.primaryColor ?? theme?.primaryColor, '--google-blue-primary': palette?.primaryColor ?? theme?.primaryColor, '--bg-base': palette?.backgroundColor ?? theme?.backgroundColor, '--surface-canvas': palette?.backgroundColor ?? theme?.backgroundColor, '--text-primary': palette?.textColor, '--surface-container': palette?.surfaceColor };
+    const palette = builtin.includes(preferences.currentTheme) ? undefined : theme?.palette;
+    const isCustomTheme = !builtin.includes(preferences.currentTheme);
+    const colors: Record<string, string | undefined> = isCustomTheme
+      ? { '--google-blue': palette?.primaryColor ?? theme?.primaryColor, '--google-blue-primary': palette?.primaryColor ?? theme?.primaryColor, '--bg-base': palette?.backgroundColor ?? theme?.backgroundColor, '--surface-canvas': palette?.backgroundColor ?? theme?.backgroundColor, '--text-primary': palette?.textColor, '--surface-container': palette?.surfaceColor }
+      : { '--google-blue': undefined, '--google-blue-primary': undefined, '--bg-base': undefined, '--surface-canvas': undefined, '--text-primary': undefined, '--surface-container': undefined };
     for (const [key, value] of Object.entries(colors)) { root.style.removeProperty(key); if (value && /^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty(key, value); }
     root.style.removeProperty('--theme-background-image');
     if (palette?.backgroundAssetId && /^[0-9a-f-]{36}$/i.test(palette.backgroundAssetId)) root.style.setProperty('--theme-background-image', `url("${assetUrl(`/api/v1/assets/${palette.backgroundAssetId}`)}")`);

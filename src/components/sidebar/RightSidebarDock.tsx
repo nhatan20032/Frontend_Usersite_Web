@@ -10,13 +10,13 @@ export const RightSidebarDock: React.FC = () => {
   const pendingCount = tasksData.filter((t) => !t.completed).length;
 
   return (
-    <div className="w-14 flex-shrink-0 h-full border-l border-[var(--border-grid)] bg-[#171819] flex flex-col items-center justify-start py-3 px-1.5 z-20 select-none space-y-4">
+    <div className="w-14 flex-shrink-0 h-full border-l border-[var(--border-grid)] bg-[var(--surface-container-low)] flex flex-col items-center justify-start py-3 px-1.5 z-20 select-none space-y-4">
       {/* 1. Google Tasks Companion App Icon */}
       <button
         onClick={() => openRightSidebarTab('tasks')}
         className={`w-10 h-10 rounded-full transition-colors flex items-center justify-center cursor-pointer relative ${
           isRightSidebarOpen && rightSidebarTab === 'tasks'
-            ? 'bg-[#2D2E30] text-white'
+            ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
             : 'hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)]'
         }`}
         title={t('sidebar.dockTasks') || 'Google Tasks'}
@@ -25,7 +25,7 @@ export const RightSidebarDock: React.FC = () => {
           <CheckSquare className="w-4 h-4" />
         </div>
         {pendingCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#EA4335] text-white text-[11px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#c5221f] text-white text-[11px] font-bold flex items-center justify-center">
             {pendingCount > 99 ? '99+' : pendingCount}
           </span>
         )}
@@ -39,7 +39,7 @@ export const RightSidebarDock: React.FC = () => {
         onClick={() => openRightSidebarTab('notes-routine')}
         className={`w-10 h-10 rounded-full transition-colors flex items-center justify-center cursor-pointer relative ${
           isRightSidebarOpen && rightSidebarTab === 'notes-routine'
-            ? 'bg-[#2D2E30] text-[#FDD663]'
+            ? 'bg-[var(--surface-container-high)] text-[#FDD663]'
             : 'hover:bg-[var(--surface-container-high)] text-[#FDD663]'
         }`}
         title="Ghi chú & Routine"
@@ -55,7 +55,7 @@ export const RightSidebarDock: React.FC = () => {
         onClick={() => openRightSidebarTab('contacts')}
         className={`w-10 h-10 rounded-full transition-colors flex items-center justify-center cursor-pointer relative ${
           isRightSidebarOpen && rightSidebarTab === 'contacts'
-            ? 'bg-[#2D2E30] text-[#81C995]'
+            ? 'bg-[var(--surface-container-high)] text-[#81C995]'
             : 'hover:bg-[var(--surface-container-high)] text-[#81C995]'
         }`}
         title="Danh bạ & Nhóm"

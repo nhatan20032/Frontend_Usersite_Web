@@ -359,7 +359,7 @@ export const LeftSidebar: React.FC = () => {
               {/* Danh sách bạn bè đã kết nối chia sẻ lịch */}
               {connectedFriends && connectedFriends.length > 0 && (
                 <div className="pt-2 border-t border-[var(--border-grid)]/60 space-y-1">
-                  <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)] px-1">
+                  <div className="text-xs uppercase font-semibold text-[var(--text-muted)] px-1">
                     {language === 'vi' ? 'Lịch bạn bè' : 'Friends Calendars'}
                   </div>
                   {connectedFriends.map((friend) => {
@@ -404,10 +404,10 @@ export const LeftSidebar: React.FC = () => {
             >
               <div className="flex items-center justify-between gap-1.5">
                 <span className="flex items-center gap-1 text-[11px] font-bold text-[#FDD663]">
-                  <Flame className="w-3.5 h-3.5 text-[#E37400]" />
+                  <Flame className="w-3.5 h-3.5 text-[var(--google-amber)]" />
                   Flash Sale{flashSale.discountPercent ? ` -${flashSale.discountPercent}%` : ''}
                 </span>
-                <span className="text-[10px] font-semibold text-[#E37400]">Nâng cấp →</span>
+                <span className="text-[11px] font-semibold text-[var(--google-amber)]">Nâng cấp →</span>
               </div>
               <p className="text-[11px] text-[var(--text-primary)] truncate mt-0.5">{flashSale.title}</p>
             </button>
@@ -467,7 +467,7 @@ export const LeftSidebar: React.FC = () => {
               type="button"
               onClick={() => void retrySync()}
               data-testid="sync-retry-btn"
-              className="ml-1 text-[10px] font-medium text-[var(--google-blue)] hover:underline cursor-pointer"
+              className="ml-1 text-[11px] font-medium text-[var(--google-blue)] hover:underline cursor-pointer"
             >
               {language === 'vi' ? 'Thử lại' : 'Retry'}
             </button>

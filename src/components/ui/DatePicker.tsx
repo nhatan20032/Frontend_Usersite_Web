@@ -351,7 +351,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           ) : (
             <>
               {/* Weekday headers */}
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[var(--text-muted)]">
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--text-muted)]">
                 {miniWeekDays.map((d, i) => (
                   <span key={i}>{d}</span>
                 ))}

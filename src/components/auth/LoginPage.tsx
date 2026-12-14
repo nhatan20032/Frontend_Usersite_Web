@@ -14,7 +14,7 @@ export const LoginPage: React.FC = () => {
           onClick={() => setLanguage('vi')}
           className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center ${
             language === 'vi'
-              ? 'text-white bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
+              ? 'text-[var(--text-primary)] bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
           title="Tiếng Việt"
@@ -25,7 +25,7 @@ export const LoginPage: React.FC = () => {
           onClick={() => setLanguage('en')}
           className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center ${
             language === 'en'
-              ? 'text-white bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
+              ? 'text-[var(--text-primary)] bg-[var(--surface-container-high)] font-medium border border-[var(--border-subtle)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
           title="English"

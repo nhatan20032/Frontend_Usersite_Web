@@ -21,6 +21,8 @@ import {
   Timer,
   BarChart3,
   MessageSquarePlus,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
 import { syncHubClient } from '../../services/syncHubClient';
@@ -47,6 +49,8 @@ export const TopHeader: React.FC = () => {
     isRightSidebarOpen,
     toggleRightSidebar,
     setRightSidebarTab,
+    currentTheme,
+    setTheme,
   } = useApp();
   const { t, language } = useLanguage();
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
@@ -347,11 +351,11 @@ export const TopHeader: React.FC = () => {
 
         {/* Calendar Brand Logo */}
         <div className="flex items-center gap-2.5 mr-1 sm:mr-2">
-          <div className="w-9 h-9 rounded-lg bg-[var(--google-blue-primary)] text-white flex flex-col items-center justify-center shadow-sm select-none shrink-0">
-            <span className="text-[8px] font-bold uppercase tracking-wider text-white/85 leading-none">
+          <div className="w-10 h-10 rounded-lg bg-[var(--google-blue-primary)] text-white flex flex-col items-center justify-center shadow-sm select-none shrink-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-white leading-none">
               {language === 'vi' ? `T${selectedMonth + 1}` : 'CAL'}
             </span>
-            <span className="text-sm font-semibold tabular-nums text-white leading-tight">
+            <span className="text-sm font-semibold tabular-nums text-white leading-none">
               {new Date().getDate()}
             </span>
           </div>
@@ -545,7 +549,7 @@ export const TopHeader: React.FC = () => {
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#EA4335] ring-2 ring-[var(--surface-container)]" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#c5221f] ring-2 ring-[var(--surface-container)]" />
             )}
           </button>
 
@@ -639,6 +643,16 @@ export const TopHeader: React.FC = () => {
           title="Góp ý & Báo lỗi"
         >
           <MessageSquarePlus className="w-4 h-4" />
+        </button>
+
+        {/* Quick Light / Dark Theme Toggle */}
+        <button
+          onClick={() => void setTheme(currentTheme === 'dark' ? 'default' : 'dark')}
+          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer"
+          aria-label={currentTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+          title={currentTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+        >
+          {currentTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
         {/* Settings Button */}

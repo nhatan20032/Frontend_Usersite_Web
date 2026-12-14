@@ -170,7 +170,7 @@ export const CheckoutModal: React.FC = () => {
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-xs text-red-400 bg-red-950/30 border border-red-900/40 rounded-lg p-2.5">
+          <p role="alert" className="text-xs text-[var(--google-rose)] bg-[var(--google-rose)]/10 border border-[var(--google-rose)]/30 rounded-lg p-2.5">
             {error}
           </p>
         )}
@@ -191,12 +191,12 @@ export const CheckoutModal: React.FC = () => {
                     >
                       <div className="h-6 flex items-center">
                         {p.isPopular && (
-                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--google-blue)]/15 text-[var(--google-blue)]">
+                          <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--google-blue)]/15 text-[var(--google-blue)]">
                             Đề xuất
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-bold leading-snug mt-2 md:min-h-[44px]">{p.name}</h3>
+                      <h3 className="text-base font-bold text-balance leading-snug mt-2 md:min-h-[44px]">{p.name}</h3>
                       <div className="mt-3 mb-5 flex items-baseline gap-1.5 tabular-nums">
                         <span className="text-2xl font-bold tracking-tight">{p.originalPrice.toLocaleString('vi-VN')} đ</span>
                         <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">/ {p.durationMonths} tháng</span>

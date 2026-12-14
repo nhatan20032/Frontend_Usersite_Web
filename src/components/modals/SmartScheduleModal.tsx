@@ -585,7 +585,7 @@ export const SmartScheduleModal: React.FC = () => {
                                         {startStr} – {endStr} ({block.durationMinutes}m)
                                       </span>
                                       <span
-                                        className="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                                        className="px-2 py-0.5 rounded-full text-[11px] font-medium"
                                         style={{ color: pMeta.textColor, backgroundColor: pMeta.bgColor }}
                                       >
                                         {isVi ? pMeta.labelVi : pMeta.labelEn}

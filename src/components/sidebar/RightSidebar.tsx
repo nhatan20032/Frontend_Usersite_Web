@@ -138,10 +138,10 @@ export const RightSidebar: React.FC = () => {
                   <CheckSquare className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-sm text-[var(--text-primary)] leading-tight truncate">
+                  <h3 className="font-semibold text-base text-[var(--text-primary)] leading-tight truncate">
                     {t('sidebar.rightTitle') || 'Google Tasks'}
                   </h3>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-tight truncate mt-0.5">
+                  <p className="text-xs text-[var(--text-muted)] leading-tight truncate mt-0.5">
                     {t('sidebar.rightSubtitle') || 'Công việc & Deadline'}
                   </p>
                 </div>
@@ -294,7 +294,7 @@ export const RightSidebar: React.FC = () => {
                           void handleGenerateAi(g);
                         }}
                         disabled={isAiLoading}
-                        className="text-[10px] bg-[var(--surface-container)] hover:bg-[var(--surface-container-highest)] border border-[var(--border-grid)] px-2 py-0.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        className="text-xs bg-[var(--surface-container)] hover:bg-[var(--surface-container-highest)] border border-[var(--border-grid)] px-2 py-0.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
                         {g}
                       </button>
@@ -325,37 +325,39 @@ export const RightSidebar: React.FC = () => {
                   )}
 
                   <div className={`space-y-2 transition-opacity ${isGoalDirty ? 'opacity-65' : 'opacity-100'}`}>
-                    <div className="p-2 bg-[var(--surface-container)] rounded-lg border border-[var(--border-grid)] text-[11px] text-[var(--text-secondary)]">
-                      <p className="italic">{aiResult.message}</p>
-                    </div>
+                    <p className="border-l-2 border-[var(--google-blue)] pl-2.5 py-0.5 text-xs italic text-[var(--text-secondary)]">
+                      {aiResult.message}
+                    </p>
 
                     <div className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 custom-scrollbar">
-                      <div className="text-[11px] font-semibold text-[var(--text-primary)] flex items-center justify-between">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between">
                         <span>Nhiệm vụ đề xuất ({aiResult.suggestedTasks.length}):</span>
                         {aiResult.suggestedRoutine && (
-                          <span className="text-[#81C995] text-[10px]">+ 1 Thói quen</span>
+                          <span className="text-[var(--google-green)] text-xs font-medium">+ 1 Thói quen</span>
                         )}
                       </div>
-                      {aiResult.suggestedTasks.map((t, idx) => (
-                        <div
-                          key={idx}
-                          className="p-1.5 bg-[var(--surface-container)] border border-[var(--border-grid)] rounded-md space-y-1"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium text-[var(--text-primary)] truncate max-w-[200px]">{t.title}</span>
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${t.priority >= 2 ? 'bg-[#D93025]/20 text-[#F28B82]' : t.priority === 1 ? 'bg-[#E37400]/20 text-[#FDD663]' : 'bg-[#1E8E3E]/20 text-[#81C995]'}`}>
-                              {t.priority >= 2 ? 'Cao' : t.priority === 1 ? 'Trung bình' : 'Thấp'}
-                            </span>
-                          </div>
-                          {t.subtasks && t.subtasks.length > 0 && (
-                            <div className="pl-2 border-l border-[var(--border-grid)] space-y-0.5 text-[10px] text-[var(--text-muted)]">
-                              {t.subtasks.map((st, sIdx) => (
-                                <div key={sIdx} className="truncate">• {st}</div>
-                              ))}
+                      <div className="divide-y divide-[var(--border-grid)]">
+                        {aiResult.suggestedTasks.map((t, idx) => (
+                          <div
+                            key={idx}
+                            className="py-2 first:pt-0.5 last:pb-0 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-xs text-[var(--text-primary)] truncate max-w-[200px]">{t.title}</span>
+                              <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${t.priority >= 2 ? 'bg-[var(--google-rose)]/15 text-[var(--google-rose)]' : t.priority === 1 ? 'bg-[var(--google-amber)]/15 text-[var(--google-amber)]' : 'bg-[var(--google-green)]/15 text-[var(--google-green)]'}`}>
+                                {t.priority >= 2 ? 'Cao' : t.priority === 1 ? 'Trung bình' : 'Thấp'}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      ))}
+                            {t.subtasks && t.subtasks.length > 0 && (
+                              <div className="pl-2 border-l border-[var(--border-grid)] space-y-0.5 text-xs text-[var(--text-muted)]">
+                                {t.subtasks.map((st, sIdx) => (
+                                  <div key={sIdx} className="truncate">• {st}</div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
@@ -372,7 +374,7 @@ export const RightSidebar: React.FC = () => {
                       type="button"
                       onClick={handleApplyAi}
                       disabled={isApplying}
-                      className="px-3 py-1.5 bg-[#1E8E3E] hover:bg-[#1B7E37] text-white font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs text-xs"
+                      className="px-3 py-1.5 bg-[#15803d] hover:bg-[#166534] text-white font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs text-xs"
                     >
                       {isApplying ? (
                         <>
@@ -430,7 +432,7 @@ export const RightSidebar: React.FC = () => {
           {/* 4. Progress Summary */}
           <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] px-1 flex-shrink-0">
             <span>{language === 'vi' ? 'Tiến độ hoàn thành:' : 'Completion:'}</span>
-            <span className="font-mono text-[#81C995] font-semibold">
+            <span className="font-mono text-[var(--google-green)] font-semibold">
               {tasksData.length - pendingTaskCount} / {tasksData.length}
             </span>
           </div>

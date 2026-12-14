@@ -194,7 +194,7 @@ export function Select<T extends string | number = string>({
                   )}
                   <span className="truncate">{opt.label}</span>
                 </div>
-                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-white ml-2" />}
+                {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[var(--google-blue)] ml-2" />}
               </button>
             );
           })}

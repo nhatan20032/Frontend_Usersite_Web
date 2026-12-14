@@ -28,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             } ${className}`}
             {...props}
           />
-          {error && <p id={errorId} role="alert" className="text-[11px] text-red-400 mt-1">{error}</p>}
+          {error && <p id={errorId} role="alert" className="text-xs text-[var(--google-rose)] mt-1">{error}</p>}
         </div>
       );
     }
@@ -60,7 +60,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </div>
           )}
         </div>
-        {error && <p id={errorId} role="alert" className="text-[11px] text-red-400 mt-1">{error}</p>}
+        {error && <p id={errorId} role="alert" className="text-xs text-[var(--google-rose)] mt-1">{error}</p>}
       </div>
     );
   }

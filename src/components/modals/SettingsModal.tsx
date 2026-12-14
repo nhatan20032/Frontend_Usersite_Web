@@ -171,11 +171,11 @@ export const SettingsModal: React.FC = () => {
   };
 
   const themes: { id: ThemeName; name: string; desc: string; previewClass: string }[] = [
-    { id: 'default', name: 'Default Dark Studio', desc: 'Google Material 3 Dark Canvas tiêu chuẩn', previewClass: 'bg-[var(--surface-canvas)] border-[var(--border-subtle)]' },
-    { id: 'dark', name: 'Dark Obsidian OLED', desc: 'Đen OLED sâu tuyệt đối & viền khói', previewClass: 'bg-[#050505] border-[#2a2c30]' },
-    { id: 'tet', name: 'Tết Cổ Truyền 2026', desc: 'Nền tối trung tính với điểm nhấn đỏ son', previewClass: 'bg-[var(--surface-canvas)] border-[#d32f2f]/60' },
-    { id: 'christmas', name: 'Giáng Sinh Tuyết', desc: 'Nền tối trung tính với điểm nhấn xanh ngọc', previewClass: 'bg-[var(--surface-canvas)] border-[#2e7d32]/60' },
-    { id: 'sakura', name: 'Anime Sakura', desc: 'Nền tối trung tính với điểm nhấn hồng anh đào', previewClass: 'bg-[var(--surface-canvas)] border-[#c2185b]/60' },
+    { id: 'default', name: 'Clean Slate Light (Mặc định)', desc: 'Nền sáng dịu mắt, tương phản cao chuẩn làm việc', previewClass: 'bg-[#F8FAFC] border-[#CBD5E1]' },
+    { id: 'dark', name: 'Dark Studio', desc: 'Giao diện tối Material 3 bảo vệ mắt ban đêm', previewClass: 'bg-[#090a0b] border-[#26282b]' },
+    { id: 'tet', name: 'Tết Cổ Truyền 2026', desc: 'Nền sáng thanh lịch với điểm nhấn đỏ son', previewClass: 'bg-[var(--surface-canvas)] border-[#dc2626]/60' },
+    { id: 'christmas', name: 'Giáng Sinh Tuyết', desc: 'Nền sáng thanh lịch với điểm nhấn xanh thông', previewClass: 'bg-[var(--surface-canvas)] border-[#15803d]/60' },
+    { id: 'sakura', name: 'Anime Sakura', desc: 'Nền sáng thanh lịch với điểm nhấn hồng anh đào', previewClass: 'bg-[var(--surface-canvas)] border-[#be185d]/60' },
   ];
 
   return (
@@ -782,7 +782,7 @@ export const SettingsModal: React.FC = () => {
                                 {device.deviceName || device.platform}
                               </span>
                               {isCurrent && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--google-blue-primary)]/20 text-[var(--google-blue)] border border-[var(--google-blue)]/30 shrink-0">
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--google-blue-primary)]/20 text-[var(--google-blue)] border border-[var(--google-blue)]/30 shrink-0">
                                   Thiết bị này
                                 </span>
                               )}

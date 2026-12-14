@@ -90,8 +90,8 @@ export function BrowserPushSettings() {
       </div>
 
       {!pushConfigured && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200/90 text-xs leading-relaxed">
-          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[var(--google-amber)]/10 border border-[var(--google-amber)]/25 text-[var(--google-amber)] text-xs leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-[var(--google-amber)] shrink-0 mt-0.5" />
           <span>
             Chưa cấu hình Firebase Web Push (thiếu biến môi trường VITE_FIREBASE_* hoặc VITE_FIREBASE_VAPID_KEY).
           </span>

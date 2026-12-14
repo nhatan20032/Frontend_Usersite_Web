@@ -124,7 +124,7 @@ export const FeedbackModal: React.FC = () => {
               <div key={h.id} className="p-3 rounded-xl bg-[var(--surface-container-high)] text-xs space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">{h.title}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--google-blue)]/15 text-[var(--google-blue)]">{h.status}</span>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--google-blue)]/15 text-[var(--google-blue)]">{h.status}</span>
                 </div>
                 {h.adminReply && (
                   <div className="text-[11px] text-emerald-300">Phản hồi từ Admin: {h.adminReply}</div>

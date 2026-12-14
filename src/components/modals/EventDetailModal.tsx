@@ -98,7 +98,7 @@ export const EventDetailModal: React.FC = () => {
             <span
               className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold shadow-xs ${
                 isRoutine
-                  ? 'bg-[#E37400] text-white'
+                  ? 'bg-[#b45309] text-white'
                   : 'bg-[var(--google-blue-primary)] text-white'
               }`}
             >
@@ -109,7 +109,7 @@ export const EventDetailModal: React.FC = () => {
                 event.priority === 'high'
                   ? 'bg-[#D93025] text-white'
                   : event.priority === 'medium'
-                  ? 'bg-[#E37400] text-white'
+                  ? 'bg-[#b45309] text-white'
                   : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
               }`}
             >
@@ -136,7 +136,7 @@ export const EventDetailModal: React.FC = () => {
               )}
             </span>
           </div>
-          <h3 className="text-base font-bold text-[var(--text-primary)] pt-0.5 leading-snug [overflow-wrap:anywhere]">{event.title}</h3>
+          <h3 className="text-base font-bold text-balance text-[var(--text-primary)] pt-0.5 leading-snug [overflow-wrap:anywhere]">{event.title}</h3>
         </div>
 
         {/* Event Details Content */}
@@ -311,7 +311,7 @@ export const EventDetailModal: React.FC = () => {
                 onClick={() => void respondToEvent(event.id, 'ACCEPTED')}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   event.myResponseStatus === 'ACCEPTED'
-                    ? 'bg-[#1E8E3E] text-white border-[#1E8E3E]'
+                    ? 'bg-[#15803d] text-white border-[#15803d]'
                     : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
                 }`}
               >

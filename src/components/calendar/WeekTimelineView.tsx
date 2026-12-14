@@ -97,7 +97,7 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
                     {wd.day}
                   </span>
                 ) : (
-                  <span className={`text-xs font-semibold ${isSelected ? 'text-[var(--google-blue)]' : 'text-[var(--text-primary)]'}`}>
+                  <span className={`text-xs font-semibold ${isSelected ? 'w-6 h-6 rounded-full bg-[var(--google-blue-primary)] text-white flex items-center justify-center' : 'text-[var(--text-primary)]'}`}>
                     {wd.day}
                   </span>
                 )}
@@ -144,7 +144,7 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
                   {dayHourEvents.map((ev) => {
                     const isRoutine = ev.type === 'routine';
                     const chipBg = isRoutine
-                      ? 'bg-[#D96B27] hover:bg-[#C25E20]'
+                      ? 'bg-[#b45309] hover:bg-[#92400e]'
                       : 'bg-[var(--google-blue-primary)] hover:bg-[#1B66CA]';
 
                     return (
@@ -154,12 +154,12 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
                           e.stopPropagation();
                           openModal('detail', ev.id);
                         }}
-                        className={`px-1.5 py-1 rounded text-[11px] text-white font-medium truncate shadow-xs transition-colors cursor-pointer ${chipBg}`}
+                        className={`px-1.5 py-1 rounded text-xs text-white font-medium truncate shadow-xs transition-colors cursor-pointer ${chipBg}`}
                         title={`${ev.time ? ev.time + ' - ' : ''}${ev.title}`}
                       >
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-white/90 shrink-0" />
-                          <span className="font-semibold text-[11px] text-white/85 shrink-0 font-mono">
+                          <span className="font-semibold text-xs text-white shrink-0 font-mono">
                             {ev.time ? ev.time.split(' ')[0] : ''}
                           </span>
                           <span className="truncate">{ev.title}</span>

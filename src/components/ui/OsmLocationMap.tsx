@@ -256,7 +256,7 @@ export const OsmLocationMap: React.FC<OsmLocationMapProps> = ({
             </button>
           </div>
           {searchMessage && (
-            <p className="text-[11px] text-amber-400">{searchMessage}</p>
+            <p className="text-xs text-[var(--google-amber)]">{searchMessage}</p>
           )}
           {searchResults.length > 0 && (
             <div className="max-h-32 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-high)] divide-y divide-[var(--border-grid)]">

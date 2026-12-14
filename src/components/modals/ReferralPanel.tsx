@@ -85,7 +85,7 @@ export function ReferralPanel() {
         </div>
         {data && (
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 border ${
+            className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 border ${
               data.enabled
                 ? 'bg-[var(--google-green)]/10 text-[var(--google-green)] border-[var(--google-green)]/30'
                 : 'bg-[var(--surface-container-high)] text-[var(--text-muted)] border-[var(--border-subtle)]'

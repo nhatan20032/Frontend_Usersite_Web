@@ -56,15 +56,15 @@ export const PersonalAnalyticsModal: React.FC = () => {
                   Hoàn thành Task
                 </div>
                 <div className="text-xl font-bold mt-1">{data.tasks.completionRate}%</div>
-                <div className="text-[10px] text-[var(--text-muted)]">{data.tasks.completed}/{data.tasks.total} công việc</div>
+                <div className="text-xs text-[var(--text-muted)]">{data.tasks.completed}/{data.tasks.total} công việc</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
-                  <Flame className="w-3.5 h-3.5 text-amber-400" />
+                  <Flame className="w-3.5 h-3.5 text-[var(--google-amber)]" />
                   Streak cao nhất
                 </div>
                 <div className="text-xl font-bold mt-1">{data.routines.maxStreak} ngày</div>
-                <div className="text-[10px] text-[var(--text-muted)]">{data.routines.checkedInToday}/{data.routines.activeCount} hôm nay</div>
+                <div className="text-xs text-[var(--text-muted)]">{data.routines.checkedInToday}/{data.routines.activeCount} hôm nay</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
@@ -72,12 +72,12 @@ export const PersonalAnalyticsModal: React.FC = () => {
                   Thời gian tập trung
                 </div>
                 <div className="text-xl font-bold mt-1">{data.focus.totalMinutes}p</div>
-                <div className="text-[10px] text-[var(--text-muted)]">{data.focus.sessionsCount} phiên</div>
+                <div className="text-xs text-[var(--text-muted)]">{data.focus.sessionsCount} phiên</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 <div className="text-[11px] text-[var(--text-secondary)]">Tổng kết tuần</div>
                 <div className="text-xl font-bold mt-1">{data.weeklyReview.activeDays}/7 ngày</div>
-                <div className="text-[10px] text-[var(--text-muted)]">{data.weeklyReview.tasksCompleted} task · {data.weeklyReview.focusMinutes}p</div>
+                <div className="text-xs text-[var(--text-muted)]">{data.weeklyReview.tasksCompleted} task · {data.weeklyReview.focusMinutes}p</div>
               </div>
             </div>
 

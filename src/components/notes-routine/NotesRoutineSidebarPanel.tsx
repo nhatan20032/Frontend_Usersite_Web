@@ -275,7 +275,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                   type="button"
                   onClick={() => setComposerTab('routine')}
                   className={`flex-1 py-1 rounded text-center transition cursor-pointer ${composerTab === 'routine'
-                    ? 'bg-[#E37400] text-white font-medium shadow-xs'
+                    ? 'bg-[#b45309] text-white font-medium shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
@@ -345,7 +345,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                       </button>
                       <button
                         type="submit"
-                        className="px-3 py-1 rounded bg-[#E37400] hover:bg-[#E37400]/80 text-white font-medium transition-colors cursor-pointer"
+                        className="px-3 py-1 rounded bg-[#b45309] hover:bg-[#92400e] text-white font-medium transition-colors cursor-pointer"
                       >
                         Lưu
                       </button>
@@ -439,7 +439,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                     </button>
                     <button
                       type="submit"
-                      className="px-3.5 py-1 rounded bg-[#E37400] hover:bg-[#C26200] text-white font-semibold text-[11px] transition shadow-xs cursor-pointer"
+                      className="px-3.5 py-1 rounded bg-[#b45309] hover:bg-[#92400e] text-white font-semibold text-[11px] transition shadow-xs cursor-pointer"
                     >
                       Lưu thói quen
                     </button>
@@ -466,7 +466,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
               </button>
             </span>
             <div className="flex items-center gap-2">
-              <span className="bg-[#1E8E3E] text-white font-medium px-2 py-0.5 rounded text-[11px] shadow-xs">
+              <span className="bg-[#15803d] text-white font-medium px-2 py-0.5 rounded text-[11px] shadow-xs">
                 {completedRoutinesCount}/{routines.length} Hoàn tất
               </span>
               {maxStreak > 0 && (
@@ -502,96 +502,100 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                       }`}
                   >
                     {/* Routine Header */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                        {/* Checkbox hoàn thành nhanh */}
-                        <button
-                          type="button"
-                          onClick={() => toggleCheckInRoutine(routine.id)}
-                          className={`w-4 h-4 rounded flex items-center justify-center transition-colors flex-shrink-0 mt-0.5 cursor-pointer ${routine.completed
-                            ? 'bg-[#1E8E3E] text-white'
-                            : 'border border-[var(--text-muted)] hover:border-[#FDD663]'
-                            }`}
-                          title={routine.completed ? 'Đã hoàn tất thói quen' : 'Điểm danh hoàn thành thói quen'}
-                        >
-                          {routine.completed && <Check className="w-3 h-3 stroke-[3]" />}
-                        </button>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {/* Checkbox hoàn thành nhanh */}
+                          <button
+                            type="button"
+                            onClick={() => toggleCheckInRoutine(routine.id)}
+                            className={`w-4 h-4 rounded flex items-center justify-center transition-colors shrink-0 cursor-pointer ${routine.completed
+                              ? 'bg-[#15803d] text-white'
+                              : 'border border-[var(--text-muted)] hover:border-[#FDD663]'
+                              }`}
+                            title={routine.completed ? 'Đã hoàn tất thói quen' : 'Điểm danh hoàn thành thói quen'}
+                          >
+                            {routine.completed && <Check className="w-3 h-3 stroke-[3]" />}
+                          </button>
 
-                        <div
-                          className="min-w-0 flex-1 cursor-pointer"
-                          onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
-                        >
                           <h4
-                            className={`text-xs font-semibold truncate ${routine.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+                            onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
+                            className={`text-xs font-semibold truncate min-w-0 flex-1 cursor-pointer ${routine.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                               }`}
                             title={routine.title}
                           >
                             {routine.title}
                           </h4>
-                          <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] mt-0.5">
-                            <span className="flex items-center gap-0.5 font-mono">
-                              <Clock className="w-2.5 h-2.5" />
-                              {routine.time}
-                            </span>
-                            {routine.frequency && <span>• {routine.frequency}</span>}
-                            {subCount > 0 && (
-                              <span className="text-[#FDD663] font-mono">
-                                • {subDone}/{subCount} bước
-                              </span>
-                            )}
+                        </div>
+
+                        {/* Streak badge, Edit, Delete & Accordion toggle */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartEditRoutine(routine);
+                              }}
+                              className="p-1 text-[var(--text-secondary)] hover:text-[var(--google-blue)] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
+                              title="Chỉnh sửa thói quen"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteEvent(routine.id);
+                              }}
+                              className="p-1 text-[var(--text-muted)] hover:text-[#EA4335] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
+                              title="Xóa thói quen"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
+                          {routine.streak !== undefined && (
+                            <span
+                              className={`text-[11px] font-mono font-medium px-1.5 py-0.5 rounded flex items-center gap-1 whitespace-nowrap ${routine.completed
+                                ? 'bg-[var(--google-green)]/15 text-[var(--google-green)]'
+                                : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                              {routine.completed && <Check className="w-3 h-3" strokeWidth={1.5} />}
+                              <span>{routine.streak} ngày</span>
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
+                            className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                            title={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+                          >
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-[var(--google-amber)]" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            )}
+                          </button>
                         </div>
                       </div>
 
-                      {/* Streak badge, Edit, Delete & Accordion toggle */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStartEditRoutine(routine);
-                            }}
-                            className="p-1 text-[var(--text-secondary)] hover:text-[var(--google-blue)] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
-                            title="Chỉnh sửa thói quen"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteEvent(routine.id);
-                            }}
-                            className="p-1 text-[var(--text-muted)] hover:text-[#EA4335] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
-                            title="Xóa thói quen"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        {routine.streak !== undefined && (
-                          <span
-                            className={`text-[11px] font-mono font-medium px-1.5 py-0.5 rounded flex items-center gap-1 ${routine.completed
-                              ? 'bg-[#1E8E3E]/15 text-[#81C995]'
-                              : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)]'
-                              }`}
-                          >
-                            {routine.completed && <Check className="w-3 h-3" strokeWidth={1.5} />}
-                            <span>{routine.streak} ngày</span>
+                      <div
+                        onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
+                        className="pl-[26px] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)] cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-1 font-mono whitespace-nowrap">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          {routine.time}
+                        </span>
+                        {routine.frequency && (
+                          <span className="whitespace-nowrap">· {routine.frequency}</span>
+                        )}
+                        {subCount > 0 && (
+                          <span className="text-[var(--google-amber)] font-mono font-medium whitespace-nowrap">
+                            · {subDone}/{subCount} bước
                           </span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
-                          className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
-                          title={isExpanded ? 'Thu gọn' : 'Mở rộng'}
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="w-3.5 h-3.5 text-[#FDD663]" />
-                          ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
-                          )}
-                        </button>
                       </div>
                     </div>
 
@@ -653,7 +657,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                           <button
                             type="button"
                             onClick={() => handleSaveEditRoutine(routine.id)}
-                            className="px-3 py-1 rounded bg-[#E37400] hover:bg-[#C26200] text-white font-medium text-[11px] transition shadow-xs cursor-pointer"
+                            className="px-3 py-1 rounded bg-[#b45309] hover:bg-[#92400e] text-white font-medium text-[11px] transition shadow-xs cursor-pointer"
                           >
                             Lưu thay đổi
                           </button>
@@ -675,7 +679,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                             </div>
                             <div className="w-full bg-[#161718] h-1.5 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#E37400] h-full rounded-full transition-colors"
+                                className="bg-[#b45309] h-full rounded-full transition-colors"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -694,7 +698,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                                   type="checkbox"
                                   checked={st.completed}
                                   onChange={() => toggleSubroutine(routine.id, st.id)}
-                                  className="w-3.5 h-3.5 rounded bg-[var(--surface-container-high)] border-[#3A3B3D] text-[#E37400] focus:ring-0 accent-[#E37400] cursor-pointer shrink-0"
+                                  className="w-3.5 h-3.5 rounded bg-[var(--surface-container-high)] border-[#3A3B3D] text-[var(--google-amber)] focus:ring-0 accent-[#b45309] cursor-pointer shrink-0"
                                 />
                                 <span
                                   className={`truncate ${st.completed ? 'line-through text-[var(--text-muted)]' : 'text-[#D0D2D5]'
@@ -746,7 +750,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                                 />
                                 <button
                                   type="submit"
-                                  className="px-2 py-0.5 rounded bg-[#E37400] hover:bg-[#C26200] text-white text-[11px] font-semibold transition cursor-pointer"
+                                  className="px-2 py-0.5 rounded bg-[#b45309] hover:bg-[#92400e] text-white text-[11px] font-semibold transition cursor-pointer"
                                 >
                                   Lưu
                                 </button>
@@ -840,7 +844,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                       <button
                         type="button"
                         onClick={() => toggleNotePin(note.id)}
-                        className="text-[#FDD663] hover:text-white p-0.5 rounded cursor-pointer transition-colors"
+                        className="text-[#FDD663] hover:text-[var(--text-primary)] p-0.5 rounded cursor-pointer transition-colors"
                         title="Bỏ ghim"
                       >
                         <Pin className="w-3.5 h-3.5 fill-[#FDD663]" />
@@ -934,12 +938,12 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                               className="flex items-center gap-1.5 text-[11px] text-[#C3C6D1] cursor-pointer hover:text-white"
                             >
                               <span
-                                className={`w-3 h-3 rounded flex items-center justify-center text-[8px] ${item.completed
-                                  ? 'bg-[#1E8E3E] text-white'
+                                className={`w-3.5 h-3.5 rounded flex items-center justify-center ${item.completed
+                                  ? 'bg-[#15803d] text-white'
                                   : 'border border-[var(--text-muted)]'
                                   }`}
                               >
-                                {item.completed && <Check className="w-2.5 h-2.5" strokeWidth={2} />}
+                                {item.completed && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
                               </span>
                               <span className={item.completed ? 'line-through text-[var(--text-muted)]' : ''}>
                                 {item.text}
@@ -1165,7 +1169,7 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                     <button
                       type="button"
                       onClick={() => handleApplyTemplate(tpl)}
-                      className="px-3 py-1.5 bg-[#E37400] hover:bg-[#FF8C00] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1 cursor-pointer flex-shrink-0"
+                      className="px-3 py-1.5 bg-[#b45309] hover:bg-[#92400e] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1 cursor-pointer flex-shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Áp dụng</span>

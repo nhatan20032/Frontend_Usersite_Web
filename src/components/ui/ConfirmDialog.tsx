@@ -55,7 +55,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                 variant === 'danger'
-                  ? 'bg-red-500/15 text-red-400'
+                  ? 'bg-[var(--google-rose)]/15 text-[var(--google-rose)]'
                   : 'bg-[var(--google-blue)]/15 text-[var(--google-blue)]'
               }`}
             >

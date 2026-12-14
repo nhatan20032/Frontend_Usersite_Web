@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { ToastNotification } from '../../types';
 import { Info, CheckCircle2, AlertTriangle, XCircle, X } from 'lucide-react';
@@ -28,23 +28,23 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onRemove }) => {
     }
   }, [toast.duration, handleDismiss]);
 
-  let icon = <Info className="w-4 h-4 text-sky-400 shrink-0" />;
+  let icon = <Info className="w-4 h-4 text-[var(--google-blue)] shrink-0" />;
   let badgeBg = 'bg-sky-500/10 border-sky-500/20';
 
   if (toast.type === 'success') {
-    icon = <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />;
+    icon = <CheckCircle2 className="w-4 h-4 text-[var(--google-green)] shrink-0" />;
     badgeBg = 'bg-emerald-500/10 border-emerald-500/20';
   } else if (toast.type === 'warning') {
-    icon = <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />;
+    icon = <AlertTriangle className="w-4 h-4 text-[var(--google-amber)] shrink-0" />;
     badgeBg = 'bg-amber-500/10 border-amber-500/20';
   } else if (toast.type === 'error') {
-    icon = <XCircle className="w-4 h-4 text-rose-400 shrink-0" />;
+    icon = <XCircle className="w-4 h-4 text-[var(--google-rose)] shrink-0" />;
     badgeBg = 'bg-rose-500/10 border-rose-500/20';
   }
 
   return (
     <div
-      className={`pointer-events-auto bg-[#1E1F22] border border-[#2B2D31] text-[var(--text-primary)] p-3.5 rounded-xl shadow-2xl flex items-start gap-3 transition-colors ${
+      className={`pointer-events-auto bg-[var(--surface-container)] border border-[var(--border-subtle)] text-[var(--text-primary)] p-3.5 rounded-xl shadow-[var(--shadow-modal)] flex items-start gap-3 transition-colors ${
         isExiting ? 'toast-exit' : 'toast-enter'
       }`}
     >
@@ -53,12 +53,12 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onRemove }) => {
       </div>
       <div className="flex-1 min-w-0 text-xs">
         <div className="font-medium text-[var(--text-primary)] truncate">{toast.title}</div>
-        <div className="text-[#909094] text-[11px] leading-relaxed mt-0.5 break-words">{toast.message}</div>
+        <div className="text-[var(--text-secondary)] text-[11px] leading-relaxed mt-0.5 break-words">{toast.message}</div>
       </div>
       <button
         onClick={handleDismiss}
         aria-label="Close notification"
-        className="text-[#909094] hover:text-[var(--text-primary)] p-1 rounded-md hover:bg-white/5 transition-colors shrink-0"
+        className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1 rounded-md hover:bg-[var(--surface-container-high)] transition-colors shrink-0"
       >
         <X className="w-3.5 h-3.5" />
       </button>

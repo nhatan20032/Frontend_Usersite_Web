@@ -110,10 +110,11 @@ export const AgendaListView: React.FC = () => {
                   <div
                     key={ev.id}
                     onClick={() => openModal('detail', ev.id)}
-                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-colors border-l-4 border-l-[#FDD663]"
+                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-colors"
                   >
                     <div className="space-y-1.5 text-xs flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
+                        <span className="w-2 h-2 rounded-full bg-[var(--google-amber)] shrink-0" aria-hidden="true" />
                         <span className="text-[#FDD663] font-mono shrink-0">{ev.time}</span>
                         <span className="text-sm truncate">{ev.title}</span>
                         <span className="bg-[#FDD663]/15 text-[#FDD663] border border-[#FDD663]/30 text-[11px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1 font-mono shrink-0">
@@ -134,7 +135,7 @@ export const AgendaListView: React.FC = () => {
                       }}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
                         ev.completed
-                          ? 'bg-[#1E8E3E]/20 text-[#81C995] border border-[#1E8E3E]/40'
+                          ? 'bg-[var(--google-green)]/15 text-[var(--google-green)] border border-[var(--google-green)]/30'
                           : 'bg-[var(--google-blue-primary)] hover:bg-[#1B66CA] text-white shadow-xs'
                       }`}
                     >
@@ -150,10 +151,11 @@ export const AgendaListView: React.FC = () => {
                   <div
                     key={ev.id}
                     onClick={() => openModal('detail', ev.id)}
-                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl space-y-2.5 cursor-pointer transition-colors border-l-4 border-l-[var(--google-blue)]"
+                    className="bg-[var(--surface-container)] hover:bg-[#242527] border border-[var(--border-grid)] hover:border-[#3A3B3D] p-4 rounded-xl space-y-2.5 cursor-pointer transition-colors"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                        <span className="w-2 h-2 rounded-full bg-[var(--google-blue)] shrink-0" aria-hidden="true" />
                         <span className="text-[var(--google-blue)] font-mono shrink-0">{ev.time}</span>
                         <span className="text-sm truncate">{ev.title}</span>
                         {priorityBadge}

@@ -103,14 +103,14 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
         </div>
 
         {error && (
-          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-lg bg-red-500/15 border border-red-500/30 text-xs text-red-300">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-lg bg-[var(--google-rose)]/15 border border-[var(--google-rose)]/30 text-xs text-[var(--google-rose)]">
+            <AlertCircle className="w-4 h-4 text-[var(--google-rose)] shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {bookingId ? (
-          <div role="status" className="p-6 bg-[#1E8E3E]/10 border border-[#1E8E3E]/30 rounded-xl space-y-3 text-center">
+          <div role="status" className="p-6 bg-[var(--google-green)]/10 border border-[var(--google-green)]/30 rounded-xl space-y-3 text-center">
             <CheckCircle2 className="w-12 h-12 text-[#81C995] mx-auto" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">Đặt lịch thành công!</h2>
             <p className="text-xs text-[var(--text-secondary)]">

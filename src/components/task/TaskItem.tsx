@@ -32,7 +32,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
   const progressPercent = subtaskCount > 0 ? Math.round((subtaskDone / subtaskCount) * 100) : 0;
 
   return (
-    <div className="bg-[var(--surface-container)] hover:bg-[#232426] border border-[var(--border-grid)] hover:border-[var(--border-subtle)] p-3 rounded-lg space-y-2 transition-colors group relative">
+    <div className="bg-[var(--surface-container)] hover:bg-[var(--surface-container-high)] border border-[var(--border-grid)] hover:border-[var(--border-subtle)] p-3 rounded-lg space-y-2 transition-colors group relative">
       <div className="flex items-start gap-2.5">
         {/* Round Task Checkbox */}
         <input
@@ -145,7 +145,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
                         }
                       }}
                       placeholder={language === 'vi' ? '+ Việc con... (Enter)' : '+ Subtask... (Enter)'}
-                      className="flex-1 bg-[#141516] border border-[#3C4043] focus:border-[var(--google-blue)] rounded px-2 py-0.5 text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
+                      className="flex-1 bg-[var(--surface-container-low)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] rounded px-2 py-0.5 text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
                     />
                     <button
                       type="submit"
@@ -168,7 +168,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsAddingSubtask(true)}
-                    className="text-[11px] text-[var(--google-blue)]/80 hover:text-[var(--google-blue)] hover:underline flex items-center gap-1 transition-colors cursor-pointer pt-0.5"
+                    className="text-[11px] text-[var(--google-blue)] hover:underline flex items-center gap-1 transition-colors cursor-pointer pt-0.5"
                   >
                     <Plus className="w-3 h-3" />
                     <span>{language === 'vi' ? 'Thêm việc con' : 'Add subtask'}</span>

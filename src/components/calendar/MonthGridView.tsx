@@ -1,9 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { isEventOnDate } from '../../api/calendarMapping';
-import { X, Pencil, Trash2, Bell, Calendar as CalendarIcon } from 'lucide-react';
+import type { CalendarEvent, TaskItem } from '../../types';
+import {
+  X,
+  Pencil,
+  Trash2,
+  Bell,
+  Calendar as CalendarIcon,
+  Clock,
+  MapPin,
+  Navigation,
+  Users,
+  Flame,
+  Repeat,
+  CheckCircle2,
+  Circle,
+  AlignLeft,
+  Globe,
+  Lock,
+  ExternalLink,
+} from 'lucide-react';
+
+interface GridPreviewItem {
+  id: number;
+  title: string;
+  itemType: 'event' | 'routine' | 'task';
+  time?: string;
+  colorTag?: string;
+  readOnly?: boolean;
+  alertTime?: string;
+  description?: string;
+  isInvited?: boolean;
+  myResponseStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  organizerName?: string;
+  organizerEmail?: string;
+  rawEvent?: CalendarEvent;
+  rawTask?: TaskItem;
+}
 
 const monthNamesShortEn = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -11,13 +47,25 @@ const monthNamesShortEn = [
 ];
 
 export const MonthGridView: React.FC = () => {
-  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent } = useApp();
+  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask } = useApp();
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { language, t } = useLanguage();
   const { currentUser } = useAuth();
 
-  const [popoverState, setPopoverState] = useState<{ day: number, x: number, y: number, items: any[] } | null>(null);
-  const [itemDetailPopover, setItemDetailPopover] = useState<{ item: any, x: number, y: number, day: number, month: number, year: number } | null>(null);
+  const [popoverState, setPopoverState] = useState<{ day: number; x: number; y: number; items: GridPreviewItem[] } | null>(null);
+  const [itemDetailPopover, setItemDetailPopover] = useState<{ item: GridPreviewItem; x: number; y: number; day: number; month: number; year: number } | null>(null);
+
+  useEffect(() => {
+    if (!popoverState && !itemDetailPopover) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setItemDetailPopover(null);
+        setPopoverState(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [popoverState, itemDetailPopover]);
 
   const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const firstDayIndex = (new Date(selectedYear, selectedMonth, 1).getDay() + 6) % 7; // 0 = Monday
@@ -129,7 +177,7 @@ export const MonthGridView: React.FC = () => {
             return false;
           });
 
-          const allItems = [
+          const allItems: GridPreviewItem[] = [
             ...dayEvents.map(e => ({
               id: e.id,
               title: e.isShared && e.ownerName ? `[${e.ownerName}] ${e.title}` : e.title,
@@ -143,8 +191,18 @@ export const MonthGridView: React.FC = () => {
               myResponseStatus: e.myResponseStatus,
               organizerName: e.organizerName,
               organizerEmail: e.organizerEmail,
+              rawEvent: e,
             })),
-            ...dayTasks.map(t => ({ id: t.id + 10000, title: t.title, itemType: 'task', time: t.dueDate, colorTag: t.colorTag }))
+            ...dayTasks.map(t => ({
+              id: t.id + 10000,
+              title: t.title,
+              itemType: 'task' as const,
+              time: t.dueDate,
+              colorTag: t.colorTag,
+              description: t.description,
+              alertTime: t.reminders,
+              rawTask: t,
+            }))
           ];
 
           const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
@@ -165,10 +223,10 @@ export const MonthGridView: React.FC = () => {
                   title={language === 'vi' ? `Xem chi tiết ngày ${d}` : `Inspect day ${d}`}
                   className={`flex items-center justify-center rounded-full transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                     isRealToday
-                      ? 'w-6 h-6 bg-[var(--google-blue)] text-[#041e49] font-semibold text-xs hover:brightness-105'
+                      ? 'w-6 h-6 bg-[var(--google-blue-primary)] text-white font-semibold text-xs hover:brightness-110'
                       : isSelectedDay
-                      ? 'min-w-6 h-6 px-1.5 text-xs font-semibold bg-[var(--google-blue)]/20 text-[var(--google-blue)] ring-1 ring-[var(--google-blue)]'
-                      : 'min-w-6 h-6 px-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-highest)] hover:text-white'
+                      ? 'min-w-6 h-6 px-1.5 text-xs font-semibold bg-[var(--google-blue-primary)] text-white'
+                      : 'min-w-6 h-6 px-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-container-highest)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {isRealToday
@@ -193,7 +251,7 @@ export const MonthGridView: React.FC = () => {
                           const rect = e.currentTarget.getBoundingClientRect();
                           setItemDetailPopover({ item, x: rect.right, y: rect.top, day: d, month: selectedMonth, year: selectedYear });
                         }}
-                        className={`text-[11px] text-[#202124] truncate px-1.5 py-0.5 rounded-[3px] font-medium transition-opacity hover:opacity-90 shadow-none ${
+                        className={`text-xs text-[#202124] truncate px-1.5 py-0.5 rounded-[3px] font-medium transition-opacity hover:opacity-90 shadow-none ${
                           'isInvited' in item && 'myResponseStatus' in item && item.isInvited && item.myResponseStatus === 'DECLINED'
                             ? 'line-through opacity-55'
                             : 'isInvited' in item && 'myResponseStatus' in item && item.isInvited && item.myResponseStatus === 'PENDING'
@@ -215,7 +273,7 @@ export const MonthGridView: React.FC = () => {
                           const rect = e.currentTarget.getBoundingClientRect();
                           setItemDetailPopover({ item, x: rect.right, y: rect.top, day: d, month: selectedMonth, year: selectedYear });
                         }}
-                        className="text-[11px] hover:bg-[#3c4043] truncate px-1.5 py-0.5 rounded-[3px] font-medium transition-colors flex items-center gap-[5px]"
+                        className="text-xs hover:bg-[#3c4043] truncate px-1.5 py-0.5 rounded-[3px] font-medium transition-colors flex items-center gap-[5px]"
                         style={{ color: item.colorTag || '#8AB4F8' }}
                         title={item.title}
                       >
@@ -236,7 +294,7 @@ export const MonthGridView: React.FC = () => {
                        const rect = e.currentTarget.getBoundingClientRect();
                        setPopoverState({ day: d, x: rect.left, y: rect.top, items: allItems });
                     }}
-                    className="text-[11px] text-[var(--text-secondary)] hover:bg-[#3c4043] hover:text-[#e8eaed] rounded-[3px] px-1.5 py-0.5 font-medium transition-colors"
+                    className="text-xs text-[var(--text-secondary)] hover:bg-[#3c4043] hover:text-[#e8eaed] rounded-[3px] px-1.5 py-0.5 font-medium transition-colors"
                   >
                     {allItems.length - 5} {language === 'vi' ? 'mục khác' : 'more'}
                   </div>
@@ -297,7 +355,7 @@ export const MonthGridView: React.FC = () => {
                     return (
                       <div
                         key={item.id}
-                        className="text-[11px] text-[#202124] truncate px-2 py-1 rounded-[3px] font-medium transition-opacity hover:opacity-90 cursor-pointer"
+                        className="text-xs text-[#202124] truncate px-2 py-1 rounded-[3px] font-medium transition-opacity hover:opacity-90 cursor-pointer"
                         style={{ backgroundColor: item.colorTag || '#8AB4F8' }}
                         title={item.title}
                         onClick={(e) => {
@@ -313,7 +371,7 @@ export const MonthGridView: React.FC = () => {
                     return (
                       <div
                         key={item.id}
-                        className="text-[11px] hover:bg-[var(--surface-container-highest)] truncate px-2 py-1 rounded-[3px] font-medium transition-colors cursor-pointer flex items-center gap-[5px]"
+                        className="text-xs hover:bg-[var(--surface-container-highest)] truncate px-2 py-1 rounded-[3px] font-medium transition-colors cursor-pointer flex items-center gap-[5px]"
                         style={{ color: item.colorTag || '#8AB4F8' }}
                         title={item.title}
                         onClick={(e) => {
@@ -337,153 +395,344 @@ export const MonthGridView: React.FC = () => {
         )}
 
         {/* Item Detail Popover */}
-        {itemDetailPopover && (
-          <>
-            <div className="fixed inset-0 z-[60]" onClick={(e) => { e.stopPropagation(); setItemDetailPopover(null); }} />
-            <div
-              className="fixed z-[70] bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-lg shadow-xl w-[350px] max-w-[calc(100vw-24px)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-              style={{
-                top: Math.max(12, Math.min(itemDetailPopover.y - 20, window.innerHeight - 250)),
-                left: Math.max(12, Math.min(itemDetailPopover.x + 10, window.innerWidth - 370))
-              }}
-            >
-              {/* Header Actions */}
-              <div className="flex items-center justify-end p-1.5 bg-[var(--surface-container-highest)] rounded-t-lg">
-                <button
-                  className="p-2 text-[var(--text-secondary)] hover:bg-white/10 rounded-full transition-colors"
-                  disabled={itemDetailPopover.item.readOnly}
-                  title={itemDetailPopover.item.readOnly ? 'Lịch chỉ xem' : t('common.edit') || 'Chỉnh sửa'}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    selectDate(itemDetailPopover.day, itemDetailPopover.month, itemDetailPopover.year);
-                    const type = itemDetailPopover.item.itemType === 'task' ? 'task' : 'event';
-                    const originalId = type === 'task' ? Number(itemDetailPopover.item.id) - 10000 : itemDetailPopover.item.id;
-                    openModal('edit', { id: originalId, type });
-                    setItemDetailPopover(null);
-                  }}
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-secondary)] hover:bg-white/10 rounded-full transition-colors"
-                  disabled={itemDetailPopover.item.readOnly}
-                  title={itemDetailPopover.item.readOnly ? 'Lịch chỉ xem' : t('common.delete') || 'Xóa'}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (itemDetailPopover.item.itemType === 'task') {
-                      deleteTask(itemDetailPopover.item.id - 10000);
-                    } else {
-                      deleteEvent(itemDetailPopover.item.id);
-                    }
-                    setItemDetailPopover(null);
-                  }}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-secondary)] hover:bg-white/10 rounded-full transition-colors ml-1"
-                  onClick={() => setItemDetailPopover(null)}
-                  title={t('common.close') || 'Đóng'}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+        {itemDetailPopover && (() => {
+          const { item, day, month, year, x, y } = itemDetailPopover;
+          const ev = item.rawEvent;
+          const tk = item.rawTask;
+          const isTask = item.itemType === 'task';
+          const isRoutine = item.itemType === 'routine';
+          const priority = ev?.priority || tk?.priority;
+          const accentColor = item.colorTag || (isTask ? '#10b981' : isRoutine ? '#d97706' : 'var(--google-blue-primary)');
+          const dateText = language === 'vi'
+            ? `${weekdayHeaders[(firstDayIndex + day - 1) % 7]}, ${day} tháng ${month + 1}`
+            : `${weekdayHeaders[(firstDayIndex + day - 1) % 7]}, ${day} ${monthNamesShortEn[month]}`;
+          const timeText = ev
+            ? (ev.endTime ? `${ev.time} – ${ev.endTime}` : ev.time)
+            : tk?.dueDate;
+          const subtaskTotal = tk?.subtasks?.length || 0;
+          const subtaskDone = tk?.subtasks?.filter((s) => s.completed).length || 0;
+          const reminderText = item.alertTime || (ev?.reminderMinutesBefore ? (language === 'vi' ? `Nhắc trước ${ev.reminderMinutesBefore} phút` : `${ev.reminderMinutesBefore}m before`) : undefined);
+          const attendees = ev?.attendees || [];
 
-              {/* Content */}
-              <div className="p-4 flex flex-col gap-4 bg-[var(--surface-container-high)] rounded-b-lg">
-                <div className="flex gap-4 items-start">
-                  <div className="mt-1.5 shrink-0">
-                    <div
-                      className="w-[14px] h-[14px] rounded-[3px]"
-                      style={{ backgroundColor: itemDetailPopover.item.colorTag || '#8AB4F8' }}
-                    />
-                  </div>
-                  <div className="flex flex-col">
-                    <h3 className="text-[22px] text-[var(--text-primary)] font-normal leading-tight mb-1">
-                      {itemDetailPopover.item.title}
-                    </h3>
-                    <p className="text-[14px] text-[var(--text-primary)]">
-                      {language === 'vi'
-                        ? `${weekdayHeaders[(firstDayIndex + itemDetailPopover.day - 1) % 7]}, ${itemDetailPopover.day} tháng ${itemDetailPopover.month + 1}`
-                        : `${weekdayHeaders[(firstDayIndex + itemDetailPopover.day - 1) % 7]}, ${itemDetailPopover.day} ${monthNamesShortEn[itemDetailPopover.month]}`
-                      }
-                    </p>
-                  </div>
-                </div>
+          return (
+            <>
+              <div className="fixed inset-0 z-[60]" onClick={(e) => { e.stopPropagation(); setItemDetailPopover(null); }} />
+              <div
+                role="dialog"
+                aria-label={item.title}
+                className="fixed z-[70] bg-[var(--surface-container)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-modal)] w-[380px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-24px)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                style={{
+                  top: Math.max(12, Math.min(y - 20, window.innerHeight - 420)),
+                  left: Math.max(12, Math.min(x + 10, window.innerWidth - 396))
+                }}
+              >
+                {/* Top Color Accent Strip */}
+                <div className="h-1 w-full shrink-0" style={{ backgroundColor: accentColor }} />
 
-                <div className="flex gap-4 items-center">
-                  <div className="shrink-0 flex justify-center w-[14px]">
-                    <Bell className="w-5 h-5 text-[var(--text-secondary)]" />
-                  </div>
-                  <p className="text-[14px] text-[var(--text-primary)]">
-                    {itemDetailPopover.item.alertTime || (language === 'vi' ? 'Không có lời nhắc' : 'No reminder')}
-                  </p>
-                </div>
-
-                <div className="flex gap-4 items-center">
-                  <div className="shrink-0 flex justify-center w-[14px]">
-                    <CalendarIcon className="w-5 h-5 text-[var(--text-secondary)]" />
-                  </div>
-                  <p className="text-[14px] text-[var(--text-primary)]">
-                    {itemDetailPopover.item.isInvited
-                      ? `${language === 'vi' ? 'Lời mời từ' : 'Invited by'}: ${itemDetailPopover.item.organizerName || itemDetailPopover.item.organizerEmail}`
-                      : itemDetailPopover.item.readOnly
-                      ? 'Lịch chỉ xem • nguồn bên ngoài hoặc ngày sinh hồ sơ'
-                      : currentUser?.name || 'Người dùng'}
-                  </p>
-                </div>
-                {itemDetailPopover.item.description && <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap break-words">{itemDetailPopover.item.description}</p>}
-
-                {/* Thanh Phản hồi Lời mời (RSVP) chuẩn Google Calendar */}
-                {itemDetailPopover.item.isInvited && (
-                  <div className="pt-3 mt-1 border-t border-[var(--border-grid)] flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[var(--text-secondary)]">
-                      {language === 'vi' ? 'Tham gia?' : 'Going?'}
+                {/* Header Toolbar */}
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-grid)] bg-[var(--surface-container-low)]">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                        isTask
+                          ? 'bg-emerald-500/15 text-[var(--google-green)]'
+                          : isRoutine
+                          ? 'bg-amber-500/15 text-[var(--google-amber)]'
+                          : 'bg-[var(--google-blue-primary)]/15 text-[var(--google-blue)]'
+                      }`}
+                    >
+                      {isTask ? (language === 'vi' ? 'Công việc' : 'Task') : isRoutine ? (language === 'vi' ? 'Thói quen' : 'Routine') : (language === 'vi' ? 'Sự kiện' : 'Event')}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await respondToEvent(itemDetailPopover.item.id, 'ACCEPTED');
-                          if (ok) {
-                            setItemDetailPopover((prev) =>
-                              prev ? { ...prev, item: { ...prev.item, myResponseStatus: 'ACCEPTED' } } : null
-                            );
-                          }
-                        }}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                          itemDetailPopover.item.myResponseStatus === 'ACCEPTED'
-                            ? 'bg-[#1E8E3E] text-white border-[#1E8E3E]'
-                            : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
+
+                    {priority && (
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                          priority === 'high'
+                            ? 'bg-rose-500/15 text-[var(--google-rose)]'
+                            : priority === 'medium'
+                            ? 'bg-amber-500/15 text-[var(--google-amber)]'
+                            : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)]'
                         }`}
                       >
-                        {language === 'vi' ? 'Có' : 'Yes'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await respondToEvent(itemDetailPopover.item.id, 'DECLINED');
-                          if (ok) {
-                            setItemDetailPopover((prev) =>
-                              prev ? { ...prev, item: { ...prev.item, myResponseStatus: 'DECLINED' } } : null
-                            );
-                          }
-                        }}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                          itemDetailPopover.item.myResponseStatus === 'DECLINED'
-                            ? 'bg-[#D93025] text-white border-[#D93025]'
-                            : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-white/10'
-                        }`}
-                      >
-                        {language === 'vi' ? 'Không' : 'No'}
-                      </button>
+                        {priority === 'high' ? t('common.high') : priority === 'medium' ? t('common.medium') : t('common.low')}
+                      </span>
+                    )}
+
+                    {ev?.visibility && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] inline-flex items-center gap-1 font-medium">
+                        {ev.visibility === 'public' ? <Globe className="w-3 h-3 text-[var(--google-green)]" /> : ev.visibility === 'friends' ? <Users className="w-3 h-3 text-[var(--google-blue)]" /> : <Lock className="w-3 h-3 text-[var(--google-amber)]" />}
+                        <span>{ev.visibility === 'public' ? (language === 'vi' ? 'Công khai' : 'Public') : ev.visibility === 'friends' ? (language === 'vi' ? 'Bạn bè' : 'Friends') : (language === 'vi' ? 'Riêng tư' : 'Private')}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                      disabled={item.readOnly}
+                      aria-label={t('common.edit') || 'Chỉnh sửa'}
+                      title={item.readOnly ? 'Lịch chỉ xem' : t('common.edit') || 'Chỉnh sửa'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        selectDate(day, month, year);
+                        const type = isTask ? 'task' : 'event';
+                        const originalId = isTask ? Number(item.id) - 10000 : item.id;
+                        openModal('edit', { id: originalId, type });
+                        setItemDetailPopover(null);
+                      }}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--google-rose)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                      disabled={item.readOnly}
+                      aria-label={t('common.delete') || 'Xóa'}
+                      title={item.readOnly ? 'Lịch chỉ xem' : t('common.delete') || 'Xóa'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (isTask) {
+                          deleteTask(item.id - 10000);
+                        } else {
+                          deleteEvent(item.id);
+                        }
+                        setItemDetailPopover(null);
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                      onClick={() => setItemDetailPopover(null)}
+                      aria-label={t('common.close') || 'Đóng'}
+                      title={t('common.close') || 'Đóng'}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Body */}
+                <div className="p-4 space-y-3 overflow-y-auto custom-scrollbar text-xs">
+                  {/* Title & Date/Time */}
+                  <div className="space-y-1.5">
+                    <h3 className={`text-base font-bold text-balance text-[var(--text-primary)] leading-snug [overflow-wrap:anywhere] ${tk?.completed ? 'line-through text-[var(--text-muted)]' : ''}`}>
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                      <Clock className="w-3.5 h-3.5 text-[var(--google-blue)] shrink-0" />
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {dateText}{timeText ? ` · ${timeText}` : ''}
+                      </span>
                     </div>
+                  </div>
+
+                  {/* Location */}
+                  {ev?.location && (
+                    <div className="flex items-start gap-2 text-[var(--text-secondary)]">
+                      <MapPin className="w-3.5 h-3.5 text-[var(--google-green)] shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span className="text-[var(--text-primary)] truncate" title={ev.location}>{ev.location}</span>
+                        <a
+                          href={
+                            ev.latitude != null && ev.longitude != null
+                              ? `https://www.google.com/maps/dir/?api=1&destination=${ev.latitude},${ev.longitude}`
+                              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location)}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--google-blue)] hover:underline"
+                        >
+                          <span>Maps</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Reminder & Travel Time */}
+                  {(reminderText || ev?.travelTime) && (
+                    <div className="flex items-center flex-wrap gap-2">
+                      {reminderText && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-container-low)] border border-[var(--border-grid)] text-[11px] text-[var(--text-primary)]">
+                          <Bell className="w-3.5 h-3.5 text-[var(--google-amber)] shrink-0" />
+                          <span>{reminderText}</span>
+                        </div>
+                      )}
+                      {ev?.travelTime && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-container-low)] border border-[var(--border-grid)] text-[11px] text-[var(--google-green)] font-medium font-mono">
+                          <Navigation className="w-3 h-3 shrink-0" />
+                          <span>{ev.travelTime}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Routine Streak & Frequency */}
+                  {isRoutine && ev && (
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] font-semibold text-[var(--google-amber)]">
+                        <Flame className="w-3.5 h-3.5 shrink-0" />
+                        <span>{ev.streak || 1} {t('common.days')}</span>
+                      </span>
+                      {ev.frequency && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-container-low)] border border-[var(--border-grid)] text-[11px] text-[var(--text-secondary)]">
+                          <Repeat className="w-3 h-3 shrink-0" />
+                          <span>{ev.frequency}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Task Subtasks Progress */}
+                  {isTask && tk && subtaskTotal > 0 && (
+                    <div className="bg-[var(--surface-container-low)] border border-[var(--border-grid)] rounded-xl p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-[var(--text-secondary)]">{language === 'vi' ? 'Tiến độ việc con' : 'Subtasks progress'}</span>
+                        <span className="font-mono font-semibold text-[var(--google-blue)]">{subtaskDone}/{subtaskTotal}</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--google-blue-primary)] transition-all"
+                          style={{ width: `${Math.round((subtaskDone / subtaskTotal) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Attendees */}
+                  {attendees.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] font-medium">
+                        <Users className="w-3.5 h-3.5 text-[var(--google-blue)] shrink-0" />
+                        <span>{attendees.length} {language === 'vi' ? 'người tham gia' : 'attendees'}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {attendees.slice(0, 3).map((email) => {
+                          const status = ev?.attendeeResponses?.[email];
+                          const dotColor = status === 'ACCEPTED' ? 'bg-[var(--google-green)]' : status === 'DECLINED' ? 'bg-[var(--google-rose)]' : 'bg-[var(--text-muted)]';
+                          return (
+                            <span key={email} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-grid)] text-[11px] text-[var(--text-primary)] max-w-[160px] truncate">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+                              <span className="truncate">{email}</span>
+                            </span>
+                          );
+                        })}
+                        {attendees.length > 3 && (
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--surface-container-high)] text-[11px] text-[var(--text-secondary)] font-medium">
+                            +{attendees.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Description / Notes */}
+                  {item.description && (
+                    <div className="flex items-start gap-2 bg-[var(--surface-container-low)] border border-[var(--border-grid)] rounded-xl p-2.5">
+                      <AlignLeft className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />
+                      <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap break-words max-h-24 overflow-y-auto custom-scrollbar leading-relaxed flex-1">
+                        {item.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Organizer / Owner */}
+                  <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] pt-0.5">
+                    <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {item.isInvited
+                        ? `${language === 'vi' ? 'Lời mời từ' : 'Invited by'}: ${item.organizerName || item.organizerEmail}`
+                        : item.readOnly
+                        ? (language === 'vi' ? 'Lịch chỉ xem • nguồn bên ngoài hoặc ngày sinh' : 'Read-only calendar')
+                        : currentUser?.name || (language === 'vi' ? 'Người dùng' : 'User')}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Footer Actions */}
+                {(item.isInvited || (isTask && tk) || (!isTask && ev)) && (
+                  <div className="px-3.5 py-2.5 border-t border-[var(--border-grid)] bg-[var(--surface-container-low)] flex items-center justify-between gap-2">
+                    {item.isInvited ? (
+                      <>
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                          {language === 'vi' ? 'Tham gia?' : 'Going?'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await respondToEvent(item.id, 'ACCEPTED');
+                              if (ok) {
+                                setItemDetailPopover((prev) =>
+                                  prev ? { ...prev, item: { ...prev.item, myResponseStatus: 'ACCEPTED' } } : null
+                                );
+                              }
+                            }}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                              item.myResponseStatus === 'ACCEPTED'
+                                ? 'bg-[#15803d] text-white border-[#15803d]'
+                                : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)]'
+                            }`}
+                          >
+                            {language === 'vi' ? 'Có' : 'Yes'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await respondToEvent(item.id, 'DECLINED');
+                              if (ok) {
+                                setItemDetailPopover((prev) =>
+                                  prev ? { ...prev, item: { ...prev.item, myResponseStatus: 'DECLINED' } } : null
+                                );
+                              }
+                            }}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                              item.myResponseStatus === 'DECLINED'
+                                ? 'bg-[#D93025] text-white border-[#D93025]'
+                                : 'bg-transparent text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)]'
+                            }`}
+                          >
+                            {language === 'vi' ? 'Không' : 'No'}
+                          </button>
+                        </div>
+                      </>
+                    ) : isTask && tk ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleTask(tk.id);
+                          setItemDetailPopover((prev) =>
+                            prev && prev.item.rawTask
+                              ? { ...prev, item: { ...prev.item, rawTask: { ...prev.item.rawTask, completed: !prev.item.rawTask.completed } } }
+                              : null
+                          );
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-[var(--surface-container)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+                      >
+                        {tk.completed ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--google-green)]" /> : <Circle className="w-3.5 h-3.5 text-[var(--text-secondary)]" />}
+                        <span>{tk.completed ? (language === 'vi' ? 'Đã hoàn thành' : 'Completed') : (language === 'vi' ? 'Đánh dấu hoàn thành' : 'Mark complete')}</span>
+                      </button>
+                    ) : ev ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItemDetailPopover(null);
+                          openModal('detail', ev.id);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-[var(--google-blue-primary)] hover:bg-[var(--google-blue-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <span>{language === 'vi' ? 'Xem chi tiết đầy đủ' : 'View full details'}</span>
+                      </button>
+                    ) : null}
                   </div>
                 )}
               </div>
-            </div>
-          </>
-        )}
+            </>
+          );
+        })()}
       </div>
     </div>
   );
