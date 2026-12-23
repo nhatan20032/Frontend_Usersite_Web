@@ -26,6 +26,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [topic, setTopic] = useState('');
   const [error, setError] = useState('');
   const [bookingId, setBookingId] = useState('');
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
     setPending(true);
     setError('');
     try {
-      const result = await apiClient.post<{ bookingId: string }>(
+      const result = await apiClient.post<{ bookingId: string; emailSent?: boolean }>(
         `/user/appointments/public/${encodeURIComponent(slug)}/book`,
         {
           clientName: name,
@@ -60,6 +61,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
         }
       );
       setBookingId(result.bookingId);
+      setEmailSent(result.emailSent ?? null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -121,7 +123,13 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
               {bookingId}
             </div>
             <p className="text-[11px] text-[var(--text-muted)]">
-              Thông tin chi tiết đã được gửi đến email <b className="text-[var(--text-primary)]">{email}</b>.
+              {emailSent === false ? (
+                'Lịch hẹn đã được ghi nhận, nhưng hệ thống chưa gửi được email xác nhận lúc này. Vui lòng lưu lại mã xác nhận ở trên.'
+              ) : (
+                <>
+                  Thông tin chi tiết đã được gửi đến email <b className="text-[var(--text-primary)]">{email}</b>.
+                </>
+              )}
             </p>
           </div>
         ) : (
