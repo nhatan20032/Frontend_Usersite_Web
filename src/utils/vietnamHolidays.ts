@@ -1,4 +1,5 @@
 import { apiClient } from '../api/apiClient';
+import { AvailabilityStatus } from '../constants/enums';
 import type { CalendarEvent } from '../types';
 export const holidayPreferenceKey = 'routinepulse_holiday_region';
 export function holidayRegion(): { country: string; subdivision: string } {
@@ -81,7 +82,7 @@ export async function getVietnamHolidays(year = new Date().getFullYear(), lang?:
       day,
       colorTag: '#C58AF9',
       categoryId: 'holiday',
-      status: 'free',
+      status: AvailabilityStatus.FREE,
       description: buildHolidayDescription(h, eventYear, month - 1, day, result.source),
     };
   });

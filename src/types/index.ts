@@ -1,4 +1,10 @@
-export type SubscriptionTier = 'FREE' | 'BASIC' | 'PRO' | 'VIP';
+import type {
+  AvailabilityStatus,
+  EventRsvpStatus,
+  FrequencyType,
+  SubscriptionTier as EnumSubscriptionTier,
+} from '../constants/enums';
+export type SubscriptionTier = EnumSubscriptionTier;
 export type AccountRole = 'FREE' | 'TRIAL' | 'PREMIUM' | 'FREE_USER' | 'PREMIUM_USER' | 'SUPER_ADMIN';
 export type Language = 'vi' | 'en';
 
@@ -62,19 +68,19 @@ export interface CalendarEvent {
   hasMeet?: boolean;
   colorTag?: string;
   categoryId?: string;
-  status?: 'busy' | 'free';
+  status?: AvailabilityStatus;
   subroutines?: SubTask[];
   visibility?: 'private' | 'friends' | 'public';
   isShared?: boolean;
   isMasked?: boolean;
   ownerId?: string;
   ownerName?: string;
-  attendeeResponses?: Record<string, 'PENDING' | 'ACCEPTED' | 'DECLINED'>;
+  attendeeResponses?: Record<string, EventRsvpStatus>;
   isInvited?: boolean;
-  myResponseStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  myResponseStatus?: EventRsvpStatus;
   organizerEmail?: string;
   organizerName?: string;
-  routineFrequencyType?: 'DAILY' | 'WEEKLY' | 'CUSTOM_DAYS';
+  routineFrequencyType?: FrequencyType;
   routineFrequencyConfig?: { daysOfWeek?: number[]; intervalDays?: number | null } | null;
 }
 

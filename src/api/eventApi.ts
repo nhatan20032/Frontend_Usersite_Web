@@ -1,11 +1,12 @@
 import { apiClient } from './apiClient';
+import type { AvailabilityStatus, EventRsvpStatus, PriorityLevel } from '../constants/enums';
 
 export interface EventDto {
   id: string;
   categoryId?: string;
   attendees?: string[];
-  priority?: number;
-  availabilityStatus?: 'busy' | 'free';
+  priority?: PriorityLevel | number;
+  availabilityStatus?: AvailabilityStatus;
   visibility?: 'private' | 'friends' | 'public';
   alertTime?: string;
   title: string;
@@ -22,9 +23,9 @@ export interface EventDto {
   isMasked?: boolean;
   ownerId?: string;
   ownerName?: string;
-  attendeeResponses?: Record<string, 'PENDING' | 'ACCEPTED' | 'DECLINED'>;
+  attendeeResponses?: Record<string, EventRsvpStatus>;
   isInvited?: boolean;
-  myResponseStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  myResponseStatus?: EventRsvpStatus;
   organizerEmail?: string;
   organizerName?: string;
   occurrenceCount?: number;
@@ -73,8 +74,8 @@ export const eventApi = {
     visibility?: string;
     categoryId?: string;
     attendees?: string[];
-    priority?: number;
-    availabilityStatus?: string;
+    priority?: PriorityLevel;
+    availabilityStatus?: AvailabilityStatus;
     reminderMinutesBefore?: number;
     timeZoneId?: string;
     clientRequestId?: string;
@@ -105,11 +106,11 @@ export const eventApi = {
       date,
     });
   },
-  respondToEvent(id: string, status: 'ACCEPTED' | 'DECLINED' | 'PENDING') {
+  respondToEvent(id: string, status: EventRsvpStatus) {
     return apiClient.post<{
       message: string;
-      status: string;
-      attendeeResponses: Record<string, 'PENDING' | 'ACCEPTED' | 'DECLINED'>;
+      status: EventRsvpStatus;
+      attendeeResponses: Record<string, EventRsvpStatus>;
     }>(`/user/events/${id}/respond`, { status });
   },
 };

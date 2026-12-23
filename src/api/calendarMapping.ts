@@ -1,4 +1,5 @@
 import type { CalendarEvent, TaskItem } from '../types';
+import { AvailabilityStatus, PriorityLevel, ReminderChannel, TaskItemStatus } from '../constants/enums';
 import type { EventDto } from './eventApi';
 import type { RoutineDto } from './routineApi';
 import type { TaskDto } from './taskApi';
@@ -10,26 +11,34 @@ export const uiId = (id: string): number => {
   if (!ids.has(id)) ids.set(id, nextId++);
   return ids.get(id)!;
 };
-export const priorityNumber = (priority: string) => priority === 'high' ? 2 : priority === 'low' ? 0 : 1;
-const normalizeChannel = (ch: number | string): string | null => {
-  if (ch === 0 || String(ch).toUpperCase() === 'PUSH') return 'PUSH';
-  if (ch === 2 || String(ch).toUpperCase() === 'EMAIL') return 'EMAIL';
-  if (ch === 4 || String(ch).toUpperCase() === 'IN_APP' || String(ch).toUpperCase() === 'INAPP') return 'IN_APP';
+export const priorityToApi = (priority: string): PriorityLevel =>
+  priority === 'high' ? PriorityLevel.HIGH : priority === 'low' ? PriorityLevel.LOW : PriorityLevel.MEDIUM;
+
+const priorityToUi = (p: PriorityLevel | number | undefined): 'low' | 'medium' | 'high' => {
+  if (p === PriorityLevel.HIGH || p === PriorityLevel.URGENT || Number(p) >= 2) return 'high';
+  if (p === PriorityLevel.LOW || p === 0) return 'low';
+  return 'medium';
+};
+
+const normalizeChannel = (ch: ReminderChannel | number | string): ReminderChannel | null => {
+  if (ch === 0 || String(ch).toUpperCase() === ReminderChannel.PUSH) return ReminderChannel.PUSH;
+  if (ch === 2 || String(ch).toUpperCase() === ReminderChannel.EMAIL) return ReminderChannel.EMAIL;
+  if (ch === 4 || String(ch).toUpperCase() === ReminderChannel.IN_APP || String(ch).toUpperCase() === 'INAPP') return ReminderChannel.IN_APP;
   return null;
 };
 
 export const taskFromDto = (t: TaskDto): TaskItem => {
   const channels = (t.reminders || [])
     .map(r => normalizeChannel(r.channel))
-    .filter((c): c is string => Boolean(c));
-  const uniqueChannels = channels.length > 0 ? Array.from(new Set(channels)) : (t.reminderChannels?.length ? t.reminderChannels : ['PUSH']);
+    .filter((c): c is ReminderChannel => Boolean(c));
+  const uniqueChannels = channels.length > 0 ? Array.from(new Set(channels)) : (t.reminderChannels?.length ? t.reminderChannels : [ReminderChannel.PUSH]);
   return {
     id: uiId(t.id), backendId: t.id, title: t.title, description: t.description,
-    dueDate: t.dueDate || '', priority: Number(t.priority) >= 2 ? 'high' : Number(t.priority) === 0 ? 'low' : 'medium',
-    completed: t.status === 1, categoryId: t.categoryId, colorTag: t.colorTag,
+    dueDate: t.dueDate || '', priority: priorityToUi(t.priority),
+    completed: t.status === TaskItemStatus.COMPLETED || t.status === 1, categoryId: t.categoryId, colorTag: t.colorTag,
     reminders: t.reminderMinutesBefore == null ? undefined : (t.reminderMinutesBefore === 1440 ? '1d' : `${t.reminderMinutesBefore}m`),
     reminderChannels: uniqueChannels,
-    subtasks: (t.subTasks || []).map(s => ({ id: uiId(s.id), backendId: s.id, title: s.title, completed: s.status === 1 })),
+    subtasks: (t.subTasks || []).map(s => ({ id: uiId(s.id), backendId: s.id, title: s.title, completed: s.status === TaskItemStatus.COMPLETED || s.status === 1 })),
   };
 };
 export const recurrenceRuleFromFrequency = (frequency?: string): string | undefined => {
@@ -58,8 +67,8 @@ export const eventFromDto = (e: EventDto): CalendarEvent => {
   const start = new Date(e.startTime);
   return { id: uiId(e.id), backendId: e.id, type: 'event', title: e.title,
     time: start.toTimeString().slice(0, 5), endTime: new Date(e.endTime).toTimeString().slice(0, 5),
-    year: start.getFullYear(), month: start.getMonth(), day: start.getDate(), priority: (e.priority || 0) >= 2 ? 'high' : e.priority === 0 ? 'low' : 'medium',
-    categoryId: e.categoryId, attendees: e.attendees, status: e.availabilityStatus, reminderMinutesBefore: e.alertTime ? Math.round((start.getTime() - new Date(e.alertTime).getTime()) / 60000) : undefined,
+    year: start.getFullYear(), month: start.getMonth(), day: start.getDate(), priority: priorityToUi(e.priority),
+    categoryId: e.categoryId, attendees: e.attendees, status: e.availabilityStatus ? (String(e.availabilityStatus).toUpperCase() === AvailabilityStatus.FREE ? AvailabilityStatus.FREE : AvailabilityStatus.BUSY) : undefined, reminderMinutesBefore: e.alertTime ? Math.round((start.getTime() - new Date(e.alertTime).getTime()) / 60000) : undefined,
     alertTime: e.alertTime ? new Date(e.alertTime).toLocaleString() : undefined,
     location: e.locationText, latitude: e.latitude, longitude: e.longitude, travelTime: e.travelTimeText, description: e.description, colorTag: e.colorTag, seriesId: e.seriesId,
     frequency: frequencyFromRecurrenceRule(e.recurrenceRule),
@@ -155,8 +164,8 @@ export const eventPayload = (e: Omit<CalendarEvent, 'id'>) => {
     seriesId: e.seriesId,
     categoryId: e.categoryId,
     attendees: e.attendees,
-    priority: priorityNumber(e.priority),
-    availabilityStatus: e.status,
+    priority: priorityToApi(e.priority),
+    availabilityStatus: e.status && String(e.status).toUpperCase() === AvailabilityStatus.FREE ? AvailabilityStatus.FREE : AvailabilityStatus.BUSY,
     reminderMinutesBefore: e.reminderMinutesBefore,
     visibility: e.visibility || 'private',
   };

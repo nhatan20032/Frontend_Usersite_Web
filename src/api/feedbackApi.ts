@@ -1,26 +1,27 @@
 import { apiClient } from './apiClient';
+import type { FeedbackCategory, FeedbackStatus, PlatformType } from '../constants/enums';
 
 export interface UserFeedbackDto {
   id: string;
-  category: 'BUG' | 'FEATURE' | 'OTHER';
+  category: FeedbackCategory;
   title: string;
   description: string;
   attachmentUrls: string[];
   appVersion?: string | null;
-  platform: string;
-  status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED';
+  platform: PlatformType;
+  status: FeedbackStatus;
   adminReply?: string | null;
   createdAt: string;
 }
 
 export const feedbackApi = {
   create(payload: {
-    category: string;
+    category: FeedbackCategory;
     title: string;
     description: string;
     attachmentUrls?: string[];
     appVersion?: string;
-    platform?: string;
+    platform?: PlatformType;
   }) {
     return apiClient.post<UserFeedbackDto>('/user/feedback', payload);
   },

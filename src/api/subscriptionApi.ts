@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import type { SubscriptionPlanDto } from '../types';
+import { PaymentGateway, type ReconciliationStatus, type SubscriptionStatus, type SubscriptionTier, type TransactionStatus } from '../constants/enums';
 
 export interface PricingPreviewDto {
   planId: string;
@@ -22,7 +23,7 @@ export interface PricingPreviewDto {
 export interface UpgradeOrderDto {
   message: string;
   transactionCode: string;
-  status: string;
+  status: TransactionStatus;
   amount: number;
   finalAmount: number;
   originalAmount: number;
@@ -41,7 +42,7 @@ export interface ApplyCouponResult {
 }
 
 export const subscriptionApi = {
-  getTransactions: () => apiClient.get<Array<{ transactionCode: string; planName: string; amount: number; status: string; createdAt: string }>>('/user/subscriptions/transactions'),
+  getTransactions: () => apiClient.get<Array<{ transactionCode: string; planName: string; amount: number; status: TransactionStatus; createdAt: string }>>('/user/subscriptions/transactions'),
   getPlans() {
     return apiClient.get<SubscriptionPlanDto[]>('/user/subscriptions/plans');
   },
@@ -57,7 +58,7 @@ export const subscriptionApi = {
   upgrade(
     planId: string,
     couponCode?: string,
-    gateway: number = 1,
+    gateway: PaymentGateway = PaymentGateway.VNPAY,
     opts?: { clientRequestId?: string; expectedFinalAmount?: number; expectedDurationMonths?: number }
   ) {
     return apiClient.request<UpgradeOrderDto>('/user/subscriptions/upgrade', {
@@ -79,10 +80,10 @@ export const subscriptionApi = {
   },
   getMySubscription() {
     return apiClient.get<{
-      tier: 'FREE' | 'BASIC' | 'PRO' | 'VIP';
+      tier: SubscriptionTier;
       isPremium: boolean;
       planName: string;
-      status: string;
+      status: SubscriptionStatus;
       startDate?: string;
       endDate?: string;
     }>('/user/subscriptions/my-subscription');
@@ -90,8 +91,8 @@ export const subscriptionApi = {
   getTransactionStatus(code: string) {
     return apiClient.get<{
       transactionCode: string;
-      status: string;
-      reconciliationStatus?: string;
+      status: TransactionStatus;
+      reconciliationStatus?: ReconciliationStatus;
       planName?: string;
       finalAmount: number;
       expiresAt?: string | null;

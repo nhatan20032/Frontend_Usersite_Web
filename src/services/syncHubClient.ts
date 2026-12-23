@@ -1,5 +1,6 @@
 import * as signalR from '@microsoft/signalr';
 import { SYNC_HUB_URL } from '../config/apiConfig';
+import type { NotificationType } from '../constants/enums';
 
 export interface DataChangeEvent {
   entityType: string;
@@ -13,7 +14,7 @@ export interface UserNotificationEvent {
   id: string;
   title: string;
   message: string;
-  type: string;
+  type: NotificationType;
   actionUrl?: string;
   imageUrl?: string;
   createdAt: string;

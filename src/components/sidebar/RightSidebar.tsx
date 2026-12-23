@@ -6,6 +6,7 @@ import { CheckSquare, Plus, Wand2, Loader2, X, CheckCircle2, CalendarClock, Refr
 import { NotesRoutineSidebarPanel } from '../notes-routine/NotesRoutineSidebarPanel';
 import { ContactsCompanionPanel } from './ContactsCompanionPanel';
 import { taskApi } from '../../api/taskApi';
+import { PriorityLevel } from '../../constants/enums';
 
 export const RightSidebar: React.FC = () => {
   const {
@@ -37,7 +38,7 @@ export const RightSidebar: React.FC = () => {
   const [aiResult, setAiResult] = useState<{
     goal: string;
     message: string;
-    suggestedTasks: Array<{ title: string; priority: number; subtasks: string[] }>;
+    suggestedTasks: Array<{ title: string; priority: PriorityLevel | number; subtasks: string[] }>;
     suggestedRoutine?: { title: string; time: string; subroutines: string[] };
   } | null>(null);
 
@@ -77,7 +78,11 @@ export const RightSidebar: React.FC = () => {
       for (const t of aiResult.suggestedTasks) {
         await addTask({
           title: t.title,
-          priority: t.priority >= 2 ? 'high' : t.priority === 1 ? 'medium' : 'low',
+          priority: (t.priority === PriorityLevel.HIGH || t.priority === PriorityLevel.URGENT || Number(t.priority) >= 2)
+            ? 'high'
+            : (t.priority === PriorityLevel.MEDIUM || Number(t.priority) === 1)
+              ? 'medium'
+              : 'low',
           subtasks: t.subtasks.map((st, i) => ({ id: i + 1, title: st, completed: false })),
         });
         count++;
@@ -344,8 +349,8 @@ export const RightSidebar: React.FC = () => {
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium text-xs text-[var(--text-primary)] truncate max-w-[200px]">{t.title}</span>
-                              <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${t.priority >= 2 ? 'bg-[var(--google-rose)]/15 text-[var(--google-rose)]' : t.priority === 1 ? 'bg-[var(--google-amber)]/15 text-[var(--google-amber)]' : 'bg-[var(--google-green)]/15 text-[var(--google-green)]'}`}>
-                                {t.priority >= 2 ? 'Cao' : t.priority === 1 ? 'Trung bình' : 'Thấp'}
+                              <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${(t.priority === PriorityLevel.HIGH || t.priority === PriorityLevel.URGENT || Number(t.priority) >= 2) ? 'bg-[var(--google-rose)]/15 text-[var(--google-rose)]' : (t.priority === PriorityLevel.MEDIUM || Number(t.priority) === 1) ? 'bg-[var(--google-amber)]/15 text-[var(--google-amber)]' : 'bg-[var(--google-green)]/15 text-[var(--google-green)]'}`}>
+                                {(t.priority === PriorityLevel.HIGH || t.priority === PriorityLevel.URGENT || Number(t.priority) >= 2) ? 'Cao' : (t.priority === PriorityLevel.MEDIUM || Number(t.priority) === 1) ? 'Trung bình' : 'Thấp'}
                               </span>
                             </div>
                             {t.subtasks && t.subtasks.length > 0 && (

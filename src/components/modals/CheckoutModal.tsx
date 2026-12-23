@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { ApiError } from '../../api/apiClient';
 import { subscriptionApi, type PricingPreviewDto } from '../../api/subscriptionApi';
+import { PaymentGateway, TransactionStatus } from '../../constants/enums';
 import type { SubscriptionPlanDto } from '../../types';
 import { X, Tag, Check, ArrowLeft } from 'lucide-react';
 
@@ -113,13 +114,13 @@ export const CheckoutModal: React.FC = () => {
     setPending(true);
     setError('');
     try {
-      const res = await subscriptionApi.upgrade(planId, appliedCoupon || undefined, 1, {
+      const res = await subscriptionApi.upgrade(planId, appliedCoupon || undefined, PaymentGateway.VNPAY, {
         clientRequestId: clientRequestIdRef.current,
         expectedFinalAmount: preview?.finalAmount,
         expectedDurationMonths: preview?.durationMonths,
       });
 
-      if (res.status === 'SUCCESS') {
+      if (res.status === TransactionStatus.SUCCESS) {
         await refreshProfile();
         showToast('Nâng cấp thành công', res.message, 'success');
         closeModal();

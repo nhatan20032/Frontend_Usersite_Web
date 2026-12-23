@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarClock, CalendarCheck, Copy, ExternalLink, Pencil, X, Mail, Phone, Clock } from 'lucide-react';
 import type { AvailabilitySettingDto, BookingDto, DailyAvailabilitySlotDto } from '../../api/appointmentApi';
 import { useApp } from '../../context/AppContext';
+import { BookingStatus } from '../../constants/enums';
 import { CancelBookingModal } from '../appointments/CancelBookingModal';
 
 export type AppointmentPopoverTarget =
@@ -160,11 +161,11 @@ export const AppointmentPopover: React.FC<{
               </span>
               {target.booking.status !== 'CANCELLED' && (
                 <div className="flex items-center gap-1.5">
-                  {target.booking.status === 'PENDING' && (
+                  {target.booking.status === BookingStatus.PENDING && (
                     <button
                       type="button"
                       onClick={async () => {
-                        await updateBookingStatus(target.booking.id, 1);
+                        await updateBookingStatus(target.booking.id, BookingStatus.CONFIRMED);
                         onClose();
                       }}
                       className="h-7 px-2.5 rounded-full bg-[#0D9488] hover:bg-[#0f766e] text-white text-xs font-medium cursor-pointer"

@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { BookingStatus } from '../constants/enums';
 
 export interface DailyAvailabilitySlotDto {
   dayIndex: number;
@@ -26,23 +27,31 @@ export interface BookingDto {
   durationMinutes: number;
   topic?: string;
   meetUrl?: string;
-  status: string;
+  status: BookingStatus;
 }
 
-const BOOKING_STATUS_BY_CODE = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'] as const;
+const BOOKING_STATUS_BY_CODE = [
+  BookingStatus.PENDING,
+  BookingStatus.CONFIRMED,
+  BookingStatus.CANCELLED,
+  BookingStatus.COMPLETED,
+] as const;
 
-function normalizeBookingStatus(status: unknown): string {
+function normalizeBookingStatus(status: unknown): BookingStatus {
   if (typeof status === 'number') {
-    return BOOKING_STATUS_BY_CODE[status] ?? String(status);
+    return BOOKING_STATUS_BY_CODE[status] ?? BookingStatus.PENDING;
   }
   if (typeof status === 'string') {
     const asNumber = Number(status);
     if (status.trim() !== '' && Number.isInteger(asNumber) && asNumber >= 0 && asNumber < BOOKING_STATUS_BY_CODE.length) {
       return BOOKING_STATUS_BY_CODE[asNumber];
     }
-    return status.toUpperCase();
+    const upper = status.trim().toUpperCase();
+    if (upper in BookingStatus) {
+      return upper as BookingStatus;
+    }
   }
-  return 'PENDING';
+  return BookingStatus.PENDING;
 }
 
 export const appointmentApi = {
@@ -62,11 +71,11 @@ export const appointmentApi = {
     const rows = await apiClient.get<BookingDto[]>('/user/appointments/bookings');
     return rows.map((b) => ({ ...b, status: normalizeBookingStatus(b.status) }));
   },
-  updateBookingStatus(id: string, status: number) {
-    return apiClient.patch<{ id: string; status: string }>(`/user/appointments/bookings/${id}/status`, status);
+  updateBookingStatus(id: string, status: BookingStatus) {
+    return apiClient.patch<{ id: string; status: BookingStatus }>(`/user/appointments/bookings/${id}/status`, status);
   },
   cancelBooking(id: string, reason: string) {
-    return apiClient.post<{ id: string; status: string; reason: string; emailSent: boolean }>(
+    return apiClient.post<{ id: string; status: BookingStatus; reason: string; emailSent: boolean }>(
       `/user/appointments/bookings/${id}/cancel`,
       { reason }
     );
@@ -75,7 +84,7 @@ export const appointmentApi = {
     return apiClient.post<{
       message: string;
       bookingId: string;
-      status: string;
+      status: BookingStatus;
       reason: string;
       emailSent: boolean;
       notificationSent: boolean;

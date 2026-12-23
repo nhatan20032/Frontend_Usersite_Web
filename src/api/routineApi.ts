@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import type { FrequencyType } from '../constants/enums';
 
 export interface RoutineFrequencyConfigDto {
   daysOfWeek?: number[];
@@ -11,7 +12,7 @@ export interface RoutineDto {
   completedToday?: boolean;
   subroutines?: Array<{ id: number; title: string; completed: boolean }>;
   title: string;
-  frequencyType: number | string; // 0/'DAILY', 1/'WEEKLY', 2/'CUSTOM_DAYS'
+  frequencyType: FrequencyType | number | string;
   frequencyConfig?: RoutineFrequencyConfigDto | null;
   frequencyValue?: string;
   createdAt?: string;
@@ -28,7 +29,7 @@ export const routineApi = {
   getRoutines() {
     return apiClient.get<RoutineDto[]>('/user/routines');
   },
-  createRoutine(data: { title: string; frequencyType: number; frequencyValue?: string; targetTime?: string; subroutines?: Array<{ id: number; title: string; completed: boolean }> }) {
+  createRoutine(data: { title: string; frequencyType: FrequencyType; frequencyValue?: string; targetTime?: string; subroutines?: Array<{ id: number; title: string; completed: boolean }> }) {
     return apiClient.post<RoutineDto>('/user/routines', data);
   },
   checkIn(id: string) {

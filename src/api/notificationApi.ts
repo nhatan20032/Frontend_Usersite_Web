@@ -1,10 +1,11 @@
 import { apiClient } from './apiClient';
+import type { NotificationType } from '../constants/enums';
 
 export interface UserNotificationDto {
   id: string;
   title: string;
   content: string;
-  type: string;
+  type: NotificationType;
   actionUrl?: string;
   imageUrl?: string;
   isRead: boolean;

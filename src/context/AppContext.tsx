@@ -22,7 +22,8 @@ import { getVietnamHolidays } from '../utils/vietnamHolidays';
 import { eventApi } from '../api/eventApi';
 import { routineApi } from '../api/routineApi';
 import { taskApi } from '../api/taskApi';
-import { eventFromDto, eventPayload, routineFromDto, taskFromDto, priorityNumber } from '../api/calendarMapping';
+import { eventFromDto, eventPayload, routineFromDto, taskFromDto, priorityToApi } from '../api/calendarMapping';
+import { AvailabilityStatus, BookingStatus, FrequencyType, PriorityLevel, ReminderChannel, TaskItemStatus } from '../constants/enums';
 import { noteApi } from '../api/noteApi';
 import { categoryApi } from '../api/categoryApi';
 import { appointmentApi, type AvailabilitySettingDto, type BookingDto } from '../api/appointmentApi';
@@ -127,7 +128,7 @@ interface AppContextType {
   appointmentSettings: AvailabilitySettingDto | null;
   appointmentBookings: BookingDto[];
   refreshAppointments: () => Promise<void>;
-  updateBookingStatus: (id: string, status: number) => Promise<boolean>;
+  updateBookingStatus: (id: string, status: BookingStatus) => Promise<boolean>;
   cancelBooking: (id: string, reason: string) => Promise<boolean>;
 
   // Toast Notifications
@@ -251,7 +252,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         day: bDay,
         colorTag: '#FF7597',
         categoryId: 'birthday',
-        status: 'free',
+        status: AvailabilityStatus.FREE,
         description: `Chúc mừng sinh nhật ${currentUser.name || 'bạn'}. Chúc bạn tuổi mới nhiều sức khỏe, may mắn và hạnh phúc.`,
       };
 
@@ -625,7 +626,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveRoutine = async (event: Omit<CalendarEvent, 'id'>): Promise<boolean> => {
     try {
       const saved = await routineApi.createRoutine({ title: event.title, targetTime: event.time,
-        frequencyType: event.frequency?.includes('tuần') ? 1 : event.frequency?.includes('3 ngày') ? 2 : 0,
+        frequencyType: event.frequency?.includes('tuần') ? FrequencyType.WEEKLY : event.frequency?.includes('3 ngày') ? FrequencyType.CUSTOM_DAYS : FrequencyType.DAILY,
         frequencyValue: event.frequency?.includes('3 ngày') ? 'INTERVAL_3' : undefined, subroutines: event.subroutines });
       const item = routineFromDto(saved);
       setEventsData(prev => [item, ...prev.filter(e => e.backendId !== saved.id)]);
@@ -699,16 +700,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addTask = async (input: string | CreateTaskInput, priority: Priority = 'medium') => {
     const data = typeof input === 'string' ? { title: input, priority } : input;
     try {
-      const saved = await taskApi.createTask({ title: data.title, priority: priorityNumber(data.priority || 'medium'), dueDate: data.dueDate || undefined, categoryId: data.categoryId, colorTag: data.colorTag, reminderMinutesBefore: parseReminderMinutes(data.reminders), reminderChannels: data.reminderChannels });
+      const saved = await taskApi.createTask({ title: data.title, priority: priorityToApi(data.priority || 'medium'), dueDate: data.dueDate || undefined, categoryId: data.categoryId, colorTag: data.colorTag, reminderMinutesBefore: parseReminderMinutes(data.reminders), reminderChannels: data.reminderChannels as ReminderChannel[] | undefined });
       await reloadTasks();
-      for (const sub of data.subtasks || []) await taskApi.createTask({ title: sub.title, priority: 1, parentId: saved.id });
+      for (const sub of data.subtasks || []) await taskApi.createTask({ title: sub.title, priority: PriorityLevel.MEDIUM, parentId: saved.id });
       await reloadTasks();
       return true;
     } catch (e) { reportError(e); return false; }
   };
   const addSubtask = async (id: number, title: string) => {
     const target = tasksData.find(t => t.id === id); if (!target?.backendId || !title.trim()) return;
-    try { await taskApi.createTask({ title, priority: 1, parentId: target.backendId }); await reloadTasks(); } catch (e) { reportError(e); }
+    try { await taskApi.createTask({ title, priority: PriorityLevel.MEDIUM, parentId: target.backendId }); await reloadTasks(); } catch (e) { reportError(e); }
   };
   const deleteSubtask = async (taskId: number, subId: number) => {
     const sub = tasksData.find(t => t.id === taskId)?.subtasks.find(s => s.id === subId); if (!sub?.backendId) return;
@@ -722,12 +723,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = tasksData.find(t => t.id === id); if (!target?.backendId) return false;
     try {
       const next = { ...target, ...updated };
-      await taskApi.updateTask(target.backendId, { title: next.title, description: next.description, priority: priorityNumber(next.priority), status: next.completed ? 1 : 0, dueDate: next.dueDate || undefined, categoryId: next.categoryId, colorTag: next.colorTag, reminderMinutesBefore: parseReminderMinutes(next.reminders), reminderChannels: next.reminderChannels });
+      await taskApi.updateTask(target.backendId, { title: next.title, description: next.description, priority: priorityToApi(next.priority), status: next.completed ? TaskItemStatus.COMPLETED : TaskItemStatus.PENDING, dueDate: next.dueDate || undefined, categoryId: next.categoryId, colorTag: next.colorTag, reminderMinutesBefore: parseReminderMinutes(next.reminders), reminderChannels: next.reminderChannels as ReminderChannel[] | undefined });
       if (updated.subtasks) {
         for (let i = 0; i < updated.subtasks.length; i++) {
           const sub = updated.subtasks[i]; const old = target.subtasks[i];
-          if (old?.backendId) await taskApi.updateTask(old.backendId, { title: sub.title, priority: 1, status: old.completed ? 1 : 0 });
-          else await taskApi.createTask({ title: sub.title, priority: 1, parentId: target.backendId });
+          if (old?.backendId) await taskApi.updateTask(old.backendId, { title: sub.title, priority: PriorityLevel.MEDIUM, status: old.completed ? TaskItemStatus.COMPLETED : TaskItemStatus.PENDING });
+          else await taskApi.createTask({ title: sub.title, priority: PriorityLevel.MEDIUM, parentId: target.backendId });
         }
         for (const old of target.subtasks.slice(updated.subtasks.length)) if (old.backendId) await taskApi.deleteTask(old.backendId);
       }
@@ -888,7 +889,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (settings) setAppointmentSettings(settings);
           setAppointmentBookings(bookings);
         },
-        updateBookingStatus: async (id: string, status: number) => {
+        updateBookingStatus: async (id: string, status: BookingStatus) => {
           try {
             const res = await appointmentApi.updateBookingStatus(id, status);
             setAppointmentBookings(prev => prev.map(b => (b.id === id ? { ...b, status: res.status } : b)));

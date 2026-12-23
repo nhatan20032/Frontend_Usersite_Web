@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePreferences } from '../../context/PreferencesContext';
 import type { Priority } from '../../types';
+import { AvailabilityStatus } from '../../constants/enums';
 import { eventApi } from '../../api/eventApi';
 import type { FreeBusyUserDto } from '../../api/eventApi';
 import { eventPayload } from '../../api/calendarMapping';
@@ -107,7 +108,7 @@ export const CreateEventModal: React.FC = () => {
   const [editingResponses, setEditingResponses] = useState<Record<string, 'PENDING' | 'ACCEPTED' | 'DECLINED'>>({});
   const [selectedColor, setSelectedColor] = useState<string>('#8AB4F8');
   const [selectedCategory, setSelectedCategory] = useState<string>('event');
-  const [status, setStatus] = useState<'busy' | 'free'>('busy');
+  const [status, setStatus] = useState<AvailabilityStatus>(AvailabilityStatus.BUSY);
   const [visibility, setVisibility] = useState<'private' | 'friends' | 'public'>('private');
   const [reminder, setReminder] = useState<string>('15m');
   const [reminderChannels, setReminderChannels] = useState<string[]>(['PUSH']);
@@ -181,7 +182,7 @@ export const CreateEventModal: React.FC = () => {
           setDescription(event.description || '');
           setSelectedColor(event.colorTag || '#8AB4F8');
           setSelectedCategory(event.categoryId || event.type || 'event');
-          setStatus(event.status || 'busy');
+          setStatus(event.status || AvailabilityStatus.BUSY);
           setVisibility(event.visibility || 'private');
           if (event.attendees && event.attendees.length > 0) {
             setGuests(event.attendees);
@@ -231,7 +232,7 @@ export const CreateEventModal: React.FC = () => {
       setFreeBusyList([]);
       setSelectedColor('#8AB4F8');
       setSelectedCategory(activeTab === 'task' ? 'task' : 'event');
-      setStatus('busy');
+      setStatus(AvailabilityStatus.BUSY);
       setVisibility('private');
       const defMin = preferences.defaultReminderMinutes ?? 15;
       setReminder(defMin === 1440 ? '1d' : `${defMin}m`);
@@ -1083,10 +1084,10 @@ export const CreateEventModal: React.FC = () => {
                         <Select
                           value={status}
                           buttonClassName="h-8 px-2.5 text-[11px]"
-                          onChange={(val) => setStatus(val as 'busy' | 'free')}
+                          onChange={(val) => setStatus(val as AvailabilityStatus)}
                           options={[
-                            { value: 'busy', label: language === 'vi' ? 'Bận' : 'Busy' },
-                            { value: 'free', label: language === 'vi' ? 'Rảnh' : 'Free' },
+                            { value: AvailabilityStatus.BUSY, label: language === 'vi' ? 'Bận' : 'Busy' },
+                            { value: AvailabilityStatus.FREE, label: language === 'vi' ? 'Rảnh' : 'Free' },
                           ]}
                         />
                         <Select

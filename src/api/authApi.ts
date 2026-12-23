@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { PlatformType, type SubscriptionTier, type UserRole } from '../constants/enums';
 
 function getOrCreateWebDeviceId(): string {
   let deviceId = localStorage.getItem('web_device_id');
@@ -34,8 +35,8 @@ export interface AuthResponse {
     avatarUrl?: string;
     phone?: string;
     birthday?: string;
-    role: string;
-    subscriptionTier: 'FREE' | 'BASIC' | 'PRO' | 'VIP';
+    role: UserRole;
+    subscriptionTier: SubscriptionTier;
     isPremium: boolean;
     planName?: string;
     planExpiresAt?: string;
@@ -56,11 +57,11 @@ export const authApi = {
   },
   login(data: LoginDto) {
     const deviceId = getOrCreateWebDeviceId();
-    return apiClient.post<AuthResponse>('/user/auth/login', { ...data, deviceId, deviceName: 'RoutinePulse Web', platform: 0 });
+    return apiClient.post<AuthResponse>('/user/auth/login', { ...data, deviceId, deviceName: 'RoutinePulse Web', platform: PlatformType.WEB });
   },
   googleLogin(idToken: string) {
     const deviceId = getOrCreateWebDeviceId();
-    return apiClient.post<AuthResponse>('/user/auth/google', { idToken, deviceId, deviceName: 'RoutinePulse Web', platform: 0 });
+    return apiClient.post<AuthResponse>('/user/auth/google', { idToken, deviceId, deviceName: 'RoutinePulse Web', platform: PlatformType.WEB });
   },
   getProfile() {
     return apiClient.get<AuthResponse['user']>('/user/auth/me');

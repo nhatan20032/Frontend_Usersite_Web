@@ -1,4 +1,5 @@
 import { appointmentApi } from '../../api/appointmentApi';
+import { BookingStatus } from '../../constants/enums';
 import { CancelBookingModal } from '../appointments/CancelBookingModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -755,7 +756,7 @@ export const AppointmentScheduleModal: React.FC = () => {
                             {b.status === 'PENDING' && (
                               <button
                                 type="button"
-                                onClick={() => void updateBookingStatus(b.id, 1)}
+                                onClick={() => void updateBookingStatus(b.id, BookingStatus.CONFIRMED)}
                                 className="px-2 py-0.5 rounded bg-[#0D9488]/20 hover:bg-[#0D9488]/30 text-[#2DD4BF] text-[11px] cursor-pointer"
                               >
                                 Xác nhận

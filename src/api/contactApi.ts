@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import type { ContactConnectionStatus, ContactPresenceStatus } from '../constants/enums';
 
 export interface UserContactDto {
   id: string;
@@ -9,8 +10,8 @@ export interface UserContactDto {
   group: 'work' | 'client' | 'personal';
   avatarBg: string;
   avatarUrl?: string;
-  status: 'online' | 'busy' | 'offline';
-  connectionStatus?: 'NONE' | 'PENDING' | 'OUTGOING' | 'INCOMING' | 'CONNECTED';
+  status: ContactPresenceStatus;
+  connectionStatus?: ContactConnectionStatus;
   friendUserId?: string;
 }
 
@@ -21,7 +22,7 @@ export interface UserLookupResult {
   userId?: string;
   fullName?: string;
   email?: string;
-  connectionStatus?: 'NONE' | 'PENDING' | 'OUTGOING' | 'INCOMING' | 'CONNECTED';
+  connectionStatus?: ContactConnectionStatus;
   isIncomingRequest?: boolean;
   contactId?: string;
 }
@@ -38,7 +39,7 @@ export const contactApi = {
     group?: string;
     avatarBg?: string;
     avatarUrl?: string;
-    status?: string;
+    status?: ContactPresenceStatus;
   }) {
     return apiClient.post<UserContactDto>('/user/contacts', data);
   },
@@ -52,7 +53,7 @@ export const contactApi = {
       group?: string;
       avatarBg?: string;
       avatarUrl?: string;
-      status?: string;
+      status?: ContactPresenceStatus;
     }
   ) {
     return apiClient.put<UserContactDto>(`/user/contacts/${id}`, data);
