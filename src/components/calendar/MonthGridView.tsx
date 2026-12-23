@@ -4,6 +4,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { isEventOnDate } from '../../api/calendarMapping';
 import type { CalendarEvent, TaskItem } from '../../types';
+import { AppointmentPopover, type AppointmentPopoverTarget } from './AppointmentPopover';
+import { CalendarClock, CalendarCheck } from 'lucide-react';
 import {
   X,
   Pencil,
@@ -47,13 +49,14 @@ const monthNamesShortEn = [
 ];
 
 export const MonthGridView: React.FC = () => {
-  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask } = useApp();
+  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask, appointmentSettings, appointmentBookings } = useApp();
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { language, t } = useLanguage();
   const { currentUser } = useAuth();
 
   const [popoverState, setPopoverState] = useState<{ day: number; x: number; y: number; items: GridPreviewItem[] } | null>(null);
   const [itemDetailPopover, setItemDetailPopover] = useState<{ item: GridPreviewItem; x: number; y: number; day: number; month: number; year: number } | null>(null);
+  const [apptPopover, setApptPopover] = useState<AppointmentPopoverTarget | null>(null);
 
   useEffect(() => {
     if (!popoverState && !itemDetailPopover) return;
@@ -207,6 +210,18 @@ export const MonthGridView: React.FC = () => {
 
           const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
           const isSelectedDay = d === selectedDay;
+          const cellDow = new Date(selectedYear, selectedMonth, d).getDay();
+          const showAppt = categoryFilters['appointment'] !== false;
+          const cellApptSlots = showAppt && appointmentSettings
+            ? appointmentSettings.slots.filter((s) => s.isAvailable && s.dayIndex === cellDow)
+            : [];
+          const cellBookings = showAppt
+            ? appointmentBookings.filter((b) => {
+                if (b.status === 'CANCELLED') return false;
+                const bd = new Date(b.meetingTime);
+                return bd.getFullYear() === selectedYear && bd.getMonth() === selectedMonth && bd.getDate() === d;
+              })
+            : [];
 
           return (
             <div
@@ -241,6 +256,36 @@ export const MonthGridView: React.FC = () => {
 
               {/* Event & Task Chips List */}
               <div className="flex-1 flex flex-col justify-start overflow-hidden gap-[2px]">
+                {cellApptSlots.slice(0, 1).map((slot, idx) => (
+                  <div
+                    key={`appt-slot-${d}-${idx}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setApptPopover({ kind: 'availability', slot, settings: appointmentSettings!, x: rect.right, y: rect.top });
+                    }}
+                    className="text-[11px] px-1.5 py-0.5 rounded-[3px] font-medium truncate bg-[#8AB4F8]/12 hover:bg-[#8AB4F8]/20 border border-[#8AB4F8]/35 border-l-2 border-l-[#8AB4F8] text-[#e8eaed] flex items-center gap-1 cursor-pointer"
+                    title={`${appointmentSettings?.title || 'Lịch hẹn đặt trước'} · ${slot.startTime}–${slot.endTime}`}
+                  >
+                    <CalendarClock className="w-3 h-3 text-[#8AB4F8] shrink-0" />
+                    <span className="truncate">{appointmentSettings?.title || 'Lịch hẹn'}</span>
+                  </div>
+                ))}
+                {cellBookings.slice(0, 2).map((b) => (
+                  <div
+                    key={`appt-bk-${b.id}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setApptPopover({ kind: 'booking', booking: b, x: rect.right, y: rect.top });
+                    }}
+                    className="text-[11px] px-1.5 py-0.5 rounded-[3px] font-medium truncate bg-[#0D9488] hover:bg-[#0f766e] text-white flex items-center gap-1 cursor-pointer"
+                    title={`${b.clientName}${b.topic ? ` • ${b.topic}` : ''}`}
+                  >
+                    <CalendarCheck className="w-3 h-3 text-white shrink-0" />
+                    <span className="truncate">{b.clientName}</span>
+                  </div>
+                ))}
                 {allItems.slice(0, 5).map((item) => {
                   if (item.itemType === 'event' || item.itemType === 'routine') {
                     return (
@@ -733,6 +778,7 @@ export const MonthGridView: React.FC = () => {
             </>
           );
         })()}
+        <AppointmentPopover target={apptPopover} onClose={() => setApptPopover(null)} />
       </div>
     </div>
   );

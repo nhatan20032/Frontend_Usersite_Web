@@ -25,6 +25,7 @@ import { taskApi } from '../api/taskApi';
 import { eventFromDto, eventPayload, routineFromDto, taskFromDto, priorityNumber } from '../api/calendarMapping';
 import { noteApi } from '../api/noteApi';
 import { categoryApi } from '../api/categoryApi';
+import { appointmentApi, type AvailabilitySettingDto, type BookingDto } from '../api/appointmentApi';
 import { syncHubClient, type SyncHubState } from '../services/syncHubClient';
 
 export type SyncStatus = 'disconnected' | 'connected_syncing' | 'connected_error' | 'synced';
@@ -122,6 +123,12 @@ interface AppContextType {
   closeModal: () => void;
   triggerPremiumFeature: (featureName: string) => void;
 
+  // Appointments
+  appointmentSettings: AvailabilitySettingDto | null;
+  appointmentBookings: BookingDto[];
+  refreshAppointments: () => Promise<void>;
+  updateBookingStatus: (id: string, status: number) => Promise<boolean>;
+
   // Toast Notifications
   toasts: ToastNotification[];
   showToast: (title: string, message: string, type?: ToastType, duration?: number) => void;
@@ -131,6 +138,7 @@ interface AppContextType {
 const defaultCategories: CalendarCategory[] = [
   { id: 'routine', name: 'Thói quen hằng ngày', color: '#FDD663', isBuiltIn: true },
   { id: 'event', name: 'Sự kiện & Hội thảo', color: '#8AB4F8', isBuiltIn: true },
+  { id: 'appointment', name: 'Lịch hẹn đặt trước', color: '#8AB4F8', isBuiltIn: true },
   { id: 'task', name: 'Nhiệm vụ & Deadline', color: '#81C995', isBuiltIn: true },
   { id: 'birthday', name: 'Sinh nhật cá nhân', color: '#FF7597', isBuiltIn: true },
   { id: 'holiday', name: 'Ngày lễ theo khu vực', color: '#C58AF9', isBuiltIn: true },
@@ -164,6 +172,8 @@ const mapKeepNoteToDtoChecklist = (items?: NoteChecklistItem[]): any[] | undefin
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentRole, currentUser } = useAuth();
   const [hubState, setHubState] = useState<SyncHubState>(() => syncHubClient.getState());
+  const [appointmentSettings, setAppointmentSettings] = useState<AvailabilitySettingDto | null>(null);
+  const [appointmentBookings, setAppointmentBookings] = useState<BookingDto[]>([]);
   const [dataSyncState, setDataSyncState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const loadSeqRef = useRef(0);
   const friendsSeqRef = useRef(0);
@@ -395,6 +405,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsReconnectReload = false;
     loadSeqRef.current += 1;
     setTasksData([]); setNotesData([]); setCategories(defaultCategories);
+    setAppointmentSettings(null); setAppointmentBookings([]);
     setConnectedFriends([]); setSelectedFriendIds([]);
     setEventsData(prev => prev.filter(e => e.categoryId === 'holiday' || (currentUser && e.categoryId === 'birthday')));
     if (!currentUser) {
@@ -408,13 +419,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDataSyncState('loading');
       try {
         const friendsPromise = refreshFriends();
-        const [events, routines, tasks, notes, cats] = await Promise.all([
+        const [events, routines, tasks, notes, cats, apptSettings, apptBookings] = await Promise.all([
           eventApi.getEvents(), routineApi.getRoutines(), taskApi.getTasks(), noteApi.getNotes(), categoryApi.getCategories(),
+          appointmentApi.getAvailability().catch(() => null),
+          appointmentApi.getBookings().catch(() => [] as BookingDto[]),
         ]);
         if (!active || loadSeqRef.current !== seq || currentUserIdRef.current !== targetUserId) return;
         setEventsData(prev => [...prev.filter(e => e.categoryId === 'holiday' || e.categoryId === 'birthday' || Boolean(e.isShared)), ...events.map(eventFromDto), ...routines.map(routineFromDto)]);
         setTasksData(tasks.filter(t => !t.parentId).map(taskFromDto));
         setNotesData(notes.map(mapDtoToKeepNote));
+        setAppointmentSettings(apptSettings);
+        setAppointmentBookings(apptBookings);
         setCategories([...defaultCategories, ...cats.filter(c => !defaultCategories.some(d => d.id === c.id))]);
         setCategoryFilters(prev => ({ ...prev, ...Object.fromEntries(cats.map(c => [c.id, true])) }));
         const friendsOk = await friendsPromise;
@@ -861,6 +876,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         respondToEvent,
         syncStatus,
         retrySync,
+        appointmentSettings,
+        appointmentBookings,
+        refreshAppointments: async () => {
+          if (!currentUser) return;
+          const [settings, bookings] = await Promise.all([
+            appointmentApi.getAvailability().catch(() => null),
+            appointmentApi.getBookings().catch(() => [] as BookingDto[]),
+          ]);
+          if (settings) setAppointmentSettings(settings);
+          setAppointmentBookings(bookings);
+        },
+        updateBookingStatus: async (id: string, status: number) => {
+          try {
+            const res = await appointmentApi.updateBookingStatus(id, status);
+            setAppointmentBookings(prev => prev.map(b => (b.id === id ? { ...b, status: res.status } : b)));
+            return true;
+          } catch (e) {
+            showToast('Không cập nhật được lịch hẹn', e instanceof Error ? e.message : 'Lỗi kết nối', 'error');
+            return false;
+          }
+        },
       }}
     >
       {children}

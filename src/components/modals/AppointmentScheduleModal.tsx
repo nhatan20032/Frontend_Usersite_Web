@@ -4,38 +4,23 @@ import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { DailyAvailabilitySlot, TimeRange } from '../../types';
+import { parseFlexibleTime as parse, format24h as fmt, format12h as to12h } from '../../utils/appointmentTime';
 import { Select } from '../ui/Select';
 import { Input } from '../ui/Input';
 import { DatePicker } from '../ui/DatePicker';
-import { X, Plus, Copy, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { X, Plus, Copy, ChevronLeft, ChevronRight, ChevronDown, Link2, ExternalLink, Check, CalendarCheck } from 'lucide-react';
 
 // ---- Grid geometry ----
-const START_H = 8;
-const END_H = 20;
+const START_H = 0;
+const END_H = 24;
 const HOUR_PX = 48;
 const SNAP = 15;
 const MIN_START = START_H * 60;
-const MAX_END = END_H * 60;
+const MAX_END = END_H * 60 - 1;
 const HOURS = Array.from({ length: END_H - START_H }, (_, i) => START_H + i);
 const DURATIONS = [15, 30, 45, 60, 90, 120];
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const pad = (n: number) => String(n).padStart(2, '0');
-const fmt = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-const parse = (v: string) => {
-  const match = v.match(/(\d+):(\d+)\s*(AM|PM|am|pm)?/i);
-  if (!match) return NaN;
-  let h = parseInt(match[1], 10);
-  const m = parseInt(match[2], 10);
-  const ampm = match[3]?.toUpperCase();
-  if (ampm === 'PM' && h < 12) h += 12;
-  if (ampm === 'AM' && h === 12) h = 0;
-  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
-};
-const to12h = (m: number) => {
-  const h = Math.floor(m / 60);
-  return `${pad(h % 12 || 12)}:${pad(m % 60)} ${h < 12 ? 'AM' : 'PM'}`;
-};
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const minToPx = (m: number) => ((m - MIN_START) / 60) * HOUR_PX;
 
@@ -88,6 +73,7 @@ const focusRing =
 
 const CustomTimePicker: React.FC<{ value: string; onChange: (val: string) => void }> = ({ value, onChange }) => {
   const [open, setOpen] = useState(false);
+  const [invalid, setInvalid] = useState(false);
   const [text, setText] = useState(() => {
     const m = parse(value);
     return Number.isNaN(m) ? value : to12h(m);
@@ -100,6 +86,7 @@ const CustomTimePicker: React.FC<{ value: string; onChange: (val: string) => voi
   useEffect(() => {
     const m = parse(value);
     setText(Number.isNaN(m) ? value : to12h(m));
+    setInvalid(false);
   }, [value]);
 
   const updatePosition = useCallback(() => {
@@ -151,23 +138,41 @@ const CustomTimePicker: React.FC<{ value: string; onChange: (val: string) => voi
 
   const options = Array.from({ length: 24 * 2 }, (_, i) => fmt(i * 30));
 
+  const commitText = () => {
+    const m = parse(text);
+    if (!Number.isNaN(m)) {
+      setInvalid(false);
+      onChange(fmt(m));
+    } else {
+      setInvalid(true);
+    }
+  };
+
   return (
     <div ref={ref} className="relative shrink-0">
       <input
         ref={inputRef}
         type="text"
         value={text}
+        aria-invalid={invalid}
+        title={invalid ? 'Định dạng hợp lệ: 12:14 hoặc 12h14' : 'Nhập giờ (VD: 12:14 hoặc 12h14)'}
         onFocus={() => {
           updatePosition();
           setOpen(true);
         }}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          const m = parse(text);
-          if (!Number.isNaN(m)) onChange(fmt(m));
-          else setText(to12h(parse(value)));
+        onChange={(e) => {
+          setText(e.target.value);
+          if (invalid) setInvalid(false);
         }}
-        className="h-8 w-[84px] sm:w-[88px] px-2 text-center rounded-lg bg-[var(--surface-container)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs tabular-nums text-[var(--text-primary)] transition-colors focus:border-[var(--google-blue)] focus-visible:ring-1 focus-visible:ring-[var(--google-blue)] focus:outline-none"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitText();
+            setOpen(false);
+          }
+        }}
+        onBlur={commitText}
+        className={`h-8 w-[84px] sm:w-[88px] px-2 text-center rounded-lg bg-[var(--surface-container)] border ${invalid ? 'border-[#f28b82] focus:border-[#f28b82]' : 'border-[var(--border-subtle)] focus:border-[var(--google-blue)]'} hover:bg-[var(--surface-container-high)] text-xs tabular-nums text-[var(--text-primary)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--google-blue)] focus:outline-none`}
       />
       {open && createPortal(
         <div
@@ -193,10 +198,13 @@ const CustomTimePicker: React.FC<{ value: string; onChange: (val: string) => voi
 };
 
 export const AppointmentScheduleModal: React.FC = () => {
-  const { activeModal, closeModal, showToast, selectedMonth, selectedYear, selectedDay } = useApp();
+  const { activeModal, closeModal, showToast, selectedMonth, selectedYear, selectedDay, appointmentBookings, refreshAppointments, updateBookingStatus } = useApp();
   const { t, language } = useLanguage();
 
   const [title, setTitle] = useState<string>('');
+  const [bookingSlug, setBookingSlug] = useState<string>('');
+  const [publicBookingUrl, setPublicBookingUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [duration, setDuration] = useState<number>(60); // minutes
   const [repeatMode, setRepeatMode] = useState<string>('weekly');
   const [availability, setAvailability] = useState<DailyAvailabilitySlot[]>(initialAvailability);
@@ -209,6 +217,9 @@ export const AppointmentScheduleModal: React.FC = () => {
     appointmentApi.getAvailability().then(data => {
       if (!active) return;
       setAvailabilityLoaded(true);
+      setTitle(data.title || '');
+      setBookingSlug(data.bookingSlug || '');
+      setPublicBookingUrl(data.publicBookingUrl || null);
       setTimezone(data.timezone); setDuration(data.defaultDurationMinutes);
       setAvailability(initialAvailability.map(day => ({ ...day,
         isAvailable: data.slots.some(s => s.dayIndex === day.dayIndex && s.isAvailable),
@@ -248,9 +259,9 @@ export const AppointmentScheduleModal: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, drag, closeModal]);
 
-  // Start scrolled near 08:00 (top) — nothing to do, but reset on open
+  // Start scrolled near 08:00 for clean default viewport
   useEffect(() => {
-    if (isOpen && scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (isOpen && scrollRef.current) scrollRef.current.scrollTop = 8 * HOUR_PX;
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -420,12 +431,18 @@ export const AppointmentScheduleModal: React.FC = () => {
       return err(t('appt.errShort', { d: duration }));
 
     try {
-      await appointmentApi.saveAvailability({ timezone, defaultDurationMinutes: duration,
+      const saved = await appointmentApi.saveAvailability({
+        title: title.trim() || undefined,
+        timezone,
+        bookingSlug: bookingSlug.trim() || undefined,
+        defaultDurationMinutes: duration,
         slots: availability.flatMap(d => d.ranges.length ? d.ranges.map(r => ({ dayIndex: d.dayIndex, dayName: d.dayNameVi, isAvailable: d.isAvailable, startTime: to12h(r.start), endTime: to12h(r.end) })) : [{ dayIndex: d.dayIndex, dayName: d.dayNameVi, isAvailable: false, startTime: '09:00 AM', endTime: '05:00 PM' }]),
       });
+      setPublicBookingUrl(saved.publicBookingUrl || null);
+      await refreshAppointments();
     } catch (e) { return showToast('Không thể lưu lịch hẹn', (e as Error).message, 'error'); }
 
-    showToast('Đã lưu khung giờ', 'Đã lưu múi giờ, thời lượng và khung giờ vào máy chủ. Các tùy chọn xem trước không được lưu.', 'success');
+    showToast('Đã lưu lịch hẹn đặt trước', 'Khung giờ nhận lịch đã được cập nhật và hiển thị trên lịch.', 'success');
     closeModal();
   };
 
@@ -487,7 +504,7 @@ export const AppointmentScheduleModal: React.FC = () => {
           <aside className="w-full md:w-[460px] shrink-0 bg-[#28292c] border-r border-[#3c4043] flex flex-col">
             <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-5 py-5 flex flex-col gap-6">
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium tracking-wider text-[var(--text-secondary)] uppercase">Tiêu đề xem trước (không lưu máy chủ)</span>
+                <span className="text-xs font-medium tracking-wider text-[var(--text-secondary)] uppercase">Tiêu đề lịch hẹn</span>
                 <Input
                   variant="underline"
                   type="text"
@@ -657,6 +674,105 @@ export const AppointmentScheduleModal: React.FC = () => {
                   </label>
                 </div>
               )}
+            </section>
+
+            {/* Booking link & Bookings list */}
+            <section className="flex flex-col gap-3 pt-4 border-t border-[#3c4043]">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-[#e8eaed] flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5 text-[var(--google-blue)]" />
+                  Trang đặt lịch công khai
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="text"
+                    value={bookingSlug}
+                    onChange={(e) => setBookingSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+                    placeholder="ten-duong-dan"
+                    aria-label="Booking slug"
+                    className="flex-1 text-xs font-mono"
+                  />
+                  {publicBookingUrl && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(publicBookingUrl);
+                          setCopiedLink(true);
+                          setTimeout(() => setCopiedLink(false), 1800);
+                          showToast('Đã sao chép', 'Đường liên kết đặt lịch đã được sao chép.', 'info');
+                        }}
+                        title="Sao chép đường liên kết"
+                        className={`h-9 px-2.5 rounded-lg bg-[#303134] hover:bg-[#3c4043] text-[#e8eaed] text-xs flex items-center gap-1 cursor-pointer ${focusRing}`}
+                      >
+                        {copiedLink ? <Check className="w-3.5 h-3.5 text-[#81C995]" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                      <a
+                        href={`/book/${encodeURIComponent(bookingSlug)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Mở trang đặt lịch"
+                        className={`h-9 w-9 rounded-lg bg-[#303134] hover:bg-[#3c4043] text-[#e8eaed] grid place-items-center ${focusRing}`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </>
+                  )}
+                </div>
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  {publicBookingUrl || 'Nhấn Lưu để kích hoạt đường liên kết đặt lịch công khai.'}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-2">
+                <span className="text-[13px] font-medium text-[#e8eaed] flex items-center gap-1.5">
+                  <CalendarCheck className="w-3.5 h-3.5 text-[#14B8A6]" />
+                  Lịch hẹn đã đặt ({appointmentBookings.length})
+                </span>
+                {appointmentBookings.length === 0 ? (
+                  <p className="text-xs text-[var(--text-secondary)]">Chưa có ai đặt lịch hẹn.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-1">
+                    {appointmentBookings.slice(0, 10).map((b) => (
+                      <li key={b.id} className="p-2.5 rounded-lg bg-[#202124] border border-[#3c4043] text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[#e8eaed] truncate">{b.clientName}</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            b.status === 'CONFIRMED' ? 'bg-[#0D9488]/20 text-[#2DD4BF]' :
+                            b.status === 'CANCELLED' ? 'bg-[#f28b82]/20 text-[#f28b82]' :
+                            'bg-[#FDD663]/20 text-[#FDD663]'
+                          }`}>
+                            {b.status}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                          {new Date(b.meetingTime).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} · {b.durationMinutes} phút
+                        </div>
+                        {b.status !== 'CANCELLED' && (
+                          <div className="flex items-center justify-end gap-1.5 pt-1">
+                            {b.status === 'PENDING' && (
+                              <button
+                                type="button"
+                                onClick={() => void updateBookingStatus(b.id, 1)}
+                                className="px-2 py-0.5 rounded bg-[#0D9488]/20 hover:bg-[#0D9488]/30 text-[#2DD4BF] text-[11px] cursor-pointer"
+                              >
+                                Xác nhận
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void updateBookingStatus(b.id, 2)}
+                              className="px-2 py-0.5 rounded bg-[#f28b82]/15 hover:bg-[#f28b82]/25 text-[#f28b82] text-[11px] cursor-pointer"
+                            >
+                              Hủy
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </section>
             </div>
 

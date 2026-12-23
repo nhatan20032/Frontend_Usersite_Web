@@ -9,11 +9,12 @@ export interface DailyAvailabilitySlotDto {
 }
 
 export interface AvailabilitySettingDto {
+  title?: string;
   timezone: string;
   bookingSlug: string;
   defaultDurationMinutes: number;
   slots: DailyAvailabilitySlotDto[];
-  publicBookingUrl: string;
+  publicBookingUrl: string | null;
 }
 
 export interface BookingDto {
@@ -33,12 +34,13 @@ export const appointmentApi = {
     return apiClient.get<AvailabilitySettingDto>('/user/appointments/availability');
   },
   saveAvailability(data: {
+    title?: string;
     timezone?: string;
     bookingSlug?: string;
     defaultDurationMinutes?: number;
     slots: DailyAvailabilitySlotDto[];
   }) {
-    return apiClient.put<{ message: string; publicBookingUrl: string }>('/user/appointments/availability', data);
+    return apiClient.put<{ message: string; title?: string; publicBookingUrl: string }>('/user/appointments/availability', data);
   },
   getBookings() {
     return apiClient.get<BookingDto[]>('/user/appointments/bookings');

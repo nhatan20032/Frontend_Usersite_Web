@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CalendarClock, CalendarCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isEventOnDate } from '../../api/calendarMapping';
+import { parseFlexibleTime } from '../../utils/appointmentTime';
+import { AppointmentPopover, type AppointmentPopoverTarget } from './AppointmentPopover';
 
 const hours = [
   '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
@@ -24,7 +27,8 @@ const parseEventHour = (evTime: string, targetHourStr: string): boolean => {
 };
 
 export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay = false }) => {
-  const { eventsData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, openModal, selectDate } = useApp();
+  const { eventsData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, openModal, selectDate, appointmentSettings, appointmentBookings } = useApp();
+  const [apptPopover, setApptPopover] = useState<AppointmentPopoverTarget | null>(null);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { t } = useLanguage();
 
@@ -118,6 +122,24 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
 
             {/* 7 Day Columns */}
             {weekDays.map((wd) => {
+              const targetHour = parseInt(h.split(':')[0], 10);
+              const showAppt = categoryFilters['appointment'] !== false;
+              const daySlots = showAppt && appointmentSettings
+                ? appointmentSettings.slots.filter((s) => {
+                    if (!s.isAvailable || s.dayIndex !== wd.date.getDay()) return false;
+                    const startMin = parseFlexibleTime(s.startTime);
+                    return !Number.isNaN(startMin) && Math.floor(startMin / 60) === targetHour;
+                  })
+                : [];
+
+              const dayBookings = showAppt
+                ? appointmentBookings.filter((b) => {
+                    if (b.status === 'CANCELLED') return false;
+                    const d = new Date(b.meetingTime);
+                    return d.getFullYear() === wd.year && d.getMonth() === wd.month && d.getDate() === wd.day && d.getHours() === targetHour;
+                  })
+                : [];
+
               const dayHourEvents = eventsData.filter((e) => {
                 if (!isEventOnDate(e, wd.year, wd.month, wd.day)) return false;
                 const catId = e.categoryId || e.type;
@@ -135,12 +157,46 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
                   key={`${h}-${wd.day}-${wd.month}`}
                   onClick={() => {
                     selectDate(wd.day, wd.month, wd.year);
-                    if (dayHourEvents.length === 0) {
+                    if (dayHourEvents.length === 0 && daySlots.length === 0 && dayBookings.length === 0) {
                       openModal('create');
                     }
                   }}
                   className="p-1 border-r border-[var(--border-grid)] last:border-r-0 transition-colors hover:bg-[#161719] flex flex-col gap-1 cursor-pointer overflow-hidden min-h-[52px]"
                 >
+                  {daySlots.map((slot, idx) => (
+                    <div
+                      key={`slot-${slot.dayIndex}-${idx}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setApptPopover({ kind: 'availability', slot, settings: appointmentSettings!, x: rect.right, y: rect.top });
+                      }}
+                      className="px-1.5 py-1 rounded text-xs bg-[#8AB4F8]/12 hover:bg-[#8AB4F8]/20 border border-[#8AB4F8]/35 border-l-[3px] border-l-[#8AB4F8] text-[#e8eaed] font-medium truncate cursor-pointer transition-colors"
+                      title={`${appointmentSettings?.title || 'Lịch hẹn đặt trước'} (${slot.startTime} – ${slot.endTime})`}
+                    >
+                      <div className="flex items-center gap-1 min-w-0">
+                        <CalendarClock className="w-3 h-3 text-[#8AB4F8] shrink-0" />
+                        <span className="truncate">{appointmentSettings?.title || 'Lịch hẹn'}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {dayBookings.map((b) => (
+                    <div
+                      key={`booking-${b.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setApptPopover({ kind: 'booking', booking: b, x: rect.right, y: rect.top });
+                      }}
+                      className="px-1.5 py-1 rounded text-xs bg-[#0D9488] hover:bg-[#0f766e] text-white font-medium truncate shadow-xs cursor-pointer transition-colors"
+                      title={`${b.clientName}${b.topic ? ` • ${b.topic}` : ''}`}
+                    >
+                      <div className="flex items-center gap-1 min-w-0">
+                        <CalendarCheck className="w-3 h-3 text-white shrink-0" />
+                        <span className="truncate">{b.clientName}</span>
+                      </div>
+                    </div>
+                  ))}
                   {dayHourEvents.map((ev) => {
                     const isRoutine = ev.type === 'routine';
                     const chipBg = isRoutine
@@ -173,6 +229,7 @@ export const WeekTimelineView: React.FC<{ singleDay?: boolean }> = ({ singleDay 
           </div>
         ))}
       </div>
+      <AppointmentPopover target={apptPopover} onClose={() => setApptPopover(null)} />
     </div>
   );
 };

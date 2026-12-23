@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 type Availability = {
+  title?: string;
   hostName: string;
   timezone: string;
   durationMinutes: number;
@@ -80,7 +81,7 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
             <div>
               <span className="text-xs font-medium text-[var(--google-blue)]">
-                Lịch hẹn trực tuyến
+                {availability?.title || 'Lịch hẹn trực tuyến'}
               </span>
               <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
                 {availability ? `Đặt lịch hẹn với ${availability.hostName}` : 'Đang tải lịch hẹn…'}
