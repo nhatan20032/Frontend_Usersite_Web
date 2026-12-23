@@ -29,6 +29,22 @@ export interface BookingDto {
   status: string;
 }
 
+const BOOKING_STATUS_BY_CODE = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'] as const;
+
+function normalizeBookingStatus(status: unknown): string {
+  if (typeof status === 'number') {
+    return BOOKING_STATUS_BY_CODE[status] ?? String(status);
+  }
+  if (typeof status === 'string') {
+    const asNumber = Number(status);
+    if (status.trim() !== '' && Number.isInteger(asNumber) && asNumber >= 0 && asNumber < BOOKING_STATUS_BY_CODE.length) {
+      return BOOKING_STATUS_BY_CODE[asNumber];
+    }
+    return status.toUpperCase();
+  }
+  return 'PENDING';
+}
+
 export const appointmentApi = {
   getAvailability() {
     return apiClient.get<AvailabilitySettingDto>('/user/appointments/availability');
@@ -42,8 +58,9 @@ export const appointmentApi = {
   }) {
     return apiClient.put<{ message: string; title?: string; publicBookingUrl: string }>('/user/appointments/availability', data);
   },
-  getBookings() {
-    return apiClient.get<BookingDto[]>('/user/appointments/bookings');
+  async getBookings() {
+    const rows = await apiClient.get<BookingDto[]>('/user/appointments/bookings');
+    return rows.map((b) => ({ ...b, status: normalizeBookingStatus(b.status) }));
   },
   updateBookingStatus(id: string, status: number) {
     return apiClient.patch<{ id: string; status: string }>(`/user/appointments/bookings/${id}/status`, status);
