@@ -18,11 +18,11 @@ export const AppointmentPopover: React.FC<{
   useEffect(() => {
     if (!target) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !cancelTarget) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [target, onClose]);
+  }, [target, cancelTarget, onClose]);
 
   if (!target) return null;
 
@@ -30,7 +30,7 @@ export const AppointmentPopover: React.FC<{
   const top = Math.min(Math.max(12, target.y), window.innerHeight - 280);
 
   return (
-    <div className="fixed inset-0 z-50" onClick={onClose}>
+    <div className="fixed inset-0 z-50" onClick={() => { if (!cancelTarget) onClose(); }}>
       <div
         role="dialog"
         aria-modal="true"

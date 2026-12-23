@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 const HOST_QUICK_REASONS = [
@@ -58,13 +59,15 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[10001] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cancel-booking-modal-title"
+      onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => {
+        e.stopPropagation();
         if (e.target === e.currentTarget && !pending) onClose();
       }}
     >
@@ -149,6 +152,7 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 };
