@@ -56,6 +56,8 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
     if (ok) {
       setReason('');
       onClose();
+    } else {
+      setError('Không thể hủy lịch hẹn lúc này. Vui lòng xem chi tiết lỗi và thử lại.');
     }
   };
 
