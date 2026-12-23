@@ -46,16 +46,17 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const selectedDate = parseDateTime(value);
+  const [month, setMonth] = useState<Date>(() => selectedDate ?? new Date());
   const currentHour = selectedDate ? format(selectedDate, 'HH') : '09';
   const currentMinute = selectedDate ? format(selectedDate, 'mm') : '00';
 
   const updatePos = useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const width = 300;
+    const width = 308;
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
     const spaceBelow = window.innerHeight - rect.bottom - 12;
-    const top = spaceBelow >= 380 ? rect.bottom + 6 : Math.max(8, rect.top - 390);
+    const top = spaceBelow >= 430 ? rect.bottom + 6 : Math.max(8, rect.top - 436);
     setPos({ position: 'fixed', top, left, width, zIndex: 9999 });
   }, []);
 
@@ -100,6 +101,21 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
     onChange(`${format(baseDate, 'yyyy-MM-dd')}T${hour}:${minute}`);
   };
 
+  const handleSelectToday = () => {
+    const today = new Date();
+    setMonth(today);
+    onChange(`${format(today, 'yyyy-MM-dd')}T${currentHour}:${currentMinute}`);
+  };
+
+  const handleToggleOpen = () => {
+    if (disabled) return;
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && selectedDate) setMonth(selectedDate);
+      return next;
+    });
+  };
+
   return (
     <div className="relative">
       {required && (
@@ -116,7 +132,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
+        onClick={handleToggleOpen}
         className={`flex items-center justify-between gap-2 text-left cursor-pointer ${className}`}
       >
         <span className={selectedDate ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}>
@@ -130,19 +146,24 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
           <div
             ref={popoverRef}
             style={pos}
-            className="rounded-xl bg-[var(--surface-container)] border border-[var(--border-subtle)] shadow-2xl p-3 text-[var(--text-primary)]"
+            className="rounded-xl bg-[var(--surface-container)] border border-[var(--border-subtle)] shadow-2xl p-3.5 text-[var(--text-primary)] space-y-3"
           >
             <DayPicker
               mode="single"
+              month={month}
+              onMonthChange={setMonth}
               selected={selectedDate}
               onSelect={handleDaySelect}
               locale={vi}
+              formatters={{
+                formatCaption: (m) => `Tháng ${m.getMonth() + 1}, ${m.getFullYear()}`,
+              }}
               className="rdp-custom text-xs"
             />
-            <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                <Clock className="w-3.5 h-3.5" />
-                <span>Giờ</span>
+                <Clock className="w-3.5 h-3.5 text-[var(--google-blue)]" />
+                <span>Giờ hẹn</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Select
@@ -150,17 +171,35 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
                   options={HOUR_OPTIONS}
                   onChange={(h) => handleTimeChange(h, currentMinute)}
                   isMono
-                  buttonClassName="px-2 py-1 text-xs rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                  buttonClassName="px-2.5 py-1 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-high)] text-[var(--text-primary)] hover:border-[var(--google-blue)] transition-colors"
+                  menuClassName="!z-[10000]"
                 />
-                <span className="text-xs font-bold">:</span>
+                <span className="text-xs font-bold text-[var(--text-secondary)]">:</span>
                 <Select
                   value={currentMinute}
                   options={MINUTE_OPTIONS}
                   onChange={(m) => handleTimeChange(currentHour, m)}
                   isMono
-                  buttonClassName="px-2 py-1 text-xs rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                  buttonClassName="px-2.5 py-1 text-xs rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-high)] text-[var(--text-primary)] hover:border-[var(--google-blue)] transition-colors"
+                  menuClassName="!z-[10000]"
                 />
               </div>
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={handleSelectToday}
+                className="cursor-pointer text-xs font-medium text-[var(--google-blue)] hover:underline px-1.5 py-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+              >
+                Hôm nay
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="cursor-pointer px-3 py-1 rounded-lg bg-[var(--google-blue-primary)] hover:bg-[var(--google-blue-hover)] text-white text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+              >
+                Xong
+              </button>
             </div>
           </div>,
           document.body

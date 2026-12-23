@@ -394,3 +394,105 @@ body:not(.theme-dark) [class*="hover:text-[#e8eaed]"]:hover {
 }
 
 body { background-image: var(--theme-background-image, none); background-size: cover; background-attachment: fixed; }
+
+/* DateTimePicker (react-day-picker v10) theme integration */
+.rdp-custom.rdp-root {
+  --rdp-accent-color: var(--google-blue);
+  --rdp-accent-background-color: color-mix(in srgb, var(--google-blue) 14%, transparent);
+  --rdp-today-color: var(--google-blue);
+  --rdp-day-width: 38px;
+  --rdp-day-height: 38px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-border: 1px solid transparent;
+  --rdp-nav_button-width: 32px;
+  --rdp-nav_button-height: 32px;
+  --rdp-nav-height: 36px;
+  --rdp-weekday-opacity: 1;
+  --rdp-weekday-padding: 0.35rem 0;
+}
+
+.rdp-custom .rdp-month_caption {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding-inline-start: 0.25rem;
+}
+
+.rdp-custom .rdp-button_previous,
+.rdp-custom .rdp-button_next {
+  border-radius: 9999px;
+  color: var(--text-secondary);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.rdp-custom .rdp-button_previous:hover,
+.rdp-custom .rdp-button_next:hover {
+  background-color: var(--surface-container-highest);
+  color: var(--text-primary);
+}
+
+.rdp-custom .rdp-chevron {
+  fill: currentColor;
+  width: 16px;
+  height: 16px;
+}
+
+.rdp-custom .rdp-weekday {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.rdp-custom .rdp-day_button {
+  margin: auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.rdp-custom .rdp-day_button:hover:not(:disabled) {
+  background-color: var(--surface-container-highest);
+}
+
+.rdp-custom .rdp-day_button:focus-visible,
+.rdp-custom .rdp-button_previous:focus-visible,
+.rdp-custom .rdp-button_next:focus-visible {
+  outline: 2px solid var(--google-blue);
+  outline-offset: 2px;
+}
+
+.rdp-custom .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button {
+  color: var(--google-blue);
+  background-color: color-mix(in srgb, var(--google-blue) 12%, transparent);
+  border-color: var(--google-blue);
+  font-weight: 600;
+}
+
+.rdp-custom .rdp-selected {
+  font-size: inherit;
+}
+
+.rdp-custom .rdp-selected .rdp-day_button {
+  background-color: var(--google-blue-primary);
+  color: #ffffff;
+  border-color: var(--google-blue-primary);
+  font-weight: 600;
+}
+
+.rdp-custom .rdp-selected .rdp-day_button:hover {
+  background-color: var(--google-blue-hover);
+  border-color: var(--google-blue-hover);
+}
+
+.rdp-custom .rdp-outside {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdp-custom .rdp-button_previous,
+  .rdp-custom .rdp-button_next,
+  .rdp-custom .rdp-day_button {
+    transition: none;
+  }
+}
