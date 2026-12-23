@@ -48,5 +48,21 @@ export const appointmentApi = {
   updateBookingStatus(id: string, status: number) {
     return apiClient.patch<{ id: string; status: string }>(`/user/appointments/bookings/${id}/status`, status);
   },
+  cancelBooking(id: string, reason: string) {
+    return apiClient.post<{ id: string; status: string; reason: string; emailSent: boolean }>(
+      `/user/appointments/bookings/${id}/cancel`,
+      { reason }
+    );
+  },
+  publicCancelBooking(bookingId: string, reason: string) {
+    return apiClient.post<{
+      message: string;
+      bookingId: string;
+      status: string;
+      reason: string;
+      emailSent: boolean;
+      notificationSent: boolean;
+    }>('/user/appointments/public/cancel', { bookingId, reason });
+  },
 };
 

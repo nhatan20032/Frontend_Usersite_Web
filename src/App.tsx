@@ -1,6 +1,7 @@
 import { BrowserPushLifecycle } from './components/notifications/BrowserPushSettings';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { PublicBookingPage } from './components/appointments/PublicBookingPage';
+import { PublicCancelBookingPage } from './components/appointments/PublicCancelBookingPage';
 import React, { useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
@@ -33,6 +34,10 @@ const MainContent: React.FC = () => {
       showToast('Thanh toán chưa hoàn tất', 'Giao dịch VNPay đã bị hủy hoặc thất bại.', 'error');
     }
   }, [isLoggedIn, refreshProfile, showToast]);
+
+  if (/^\/cancel-booking\/?$/.test(window.location.pathname)) {
+    return <PublicCancelBookingPage />;
+  }
 
   const bookingMatch = window.location.pathname.match(/^\/book\/([^/]+)\/?$/);
   if (bookingMatch) return <PublicBookingPage slug={decodeURIComponent(bookingMatch[1])} />;

@@ -128,6 +128,7 @@ interface AppContextType {
   appointmentBookings: BookingDto[];
   refreshAppointments: () => Promise<void>;
   updateBookingStatus: (id: string, status: number) => Promise<boolean>;
+  cancelBooking: (id: string, reason: string) => Promise<boolean>;
 
   // Toast Notifications
   toasts: ToastNotification[];
@@ -894,6 +895,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return true;
           } catch (e) {
             showToast('Không cập nhật được lịch hẹn', e instanceof Error ? e.message : 'Lỗi kết nối', 'error');
+            return false;
+          }
+        },
+        cancelBooking: async (id: string, reason: string) => {
+          try {
+            const res = await appointmentApi.cancelBooking(id, reason);
+            setAppointmentBookings(prev => prev.map(b => (b.id === id ? { ...b, status: res.status } : b)));
+            showToast(
+              'Đã hủy lịch hẹn',
+              res.emailSent ? 'Đã gửi email thông báo hủy kèm lý do cho khách hàng.' : 'Lịch hẹn đã được hủy.',
+              'success'
+            );
+            return true;
+          } catch (e) {
+            showToast('Không hủy được lịch hẹn', e instanceof Error ? e.message : 'Lỗi kết nối', 'error');
             return false;
           }
         },

@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CalendarClock, CalendarCheck, Copy, ExternalLink, Pencil, X, Mail, Phone, Clock } from 'lucide-react';
 import type { AvailabilitySettingDto, BookingDto, DailyAvailabilitySlotDto } from '../../api/appointmentApi';
 import { useApp } from '../../context/AppContext';
+import { CancelBookingModal } from '../appointments/CancelBookingModal';
 
 export type AppointmentPopoverTarget =
   | { kind: 'availability'; slot: DailyAvailabilitySlotDto; settings: AvailabilitySettingDto; x: number; y: number }
@@ -11,7 +12,8 @@ export const AppointmentPopover: React.FC<{
   target: AppointmentPopoverTarget | null;
   onClose: () => void;
 }> = ({ target, onClose }) => {
-  const { openModal, showToast, updateBookingStatus } = useApp();
+  const { openModal, showToast, updateBookingStatus, cancelBooking } = useApp();
+  const [cancelTarget, setCancelTarget] = useState<BookingDto | null>(null);
 
   useEffect(() => {
     if (!target) return;
@@ -172,10 +174,7 @@ export const AppointmentPopover: React.FC<{
                   )}
                   <button
                     type="button"
-                    onClick={async () => {
-                      await updateBookingStatus(target.booking.id, 2);
-                      onClose();
-                    }}
+                    onClick={() => setCancelTarget(target.booking)}
                     className="h-7 px-2.5 rounded-full bg-[#f28b82]/15 hover:bg-[#f28b82]/25 text-[#f28b82] text-xs font-medium cursor-pointer"
                   >
                     Hủy hẹn
@@ -186,6 +185,17 @@ export const AppointmentPopover: React.FC<{
           </>
         )}
       </div>
+      <CancelBookingModal
+        open={cancelTarget !== null}
+        clientName={cancelTarget?.clientName ?? ''}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={async (reason) => {
+          if (!cancelTarget) return false;
+          const ok = await cancelBooking(cancelTarget.id, reason);
+          if (ok) onClose();
+          return ok;
+        }}
+      />
     </div>
   );
 };

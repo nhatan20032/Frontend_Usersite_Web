@@ -1,4 +1,5 @@
 import { appointmentApi } from '../../api/appointmentApi';
+import { CancelBookingModal } from '../appointments/CancelBookingModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
@@ -198,7 +199,8 @@ const CustomTimePicker: React.FC<{ value: string; onChange: (val: string) => voi
 };
 
 export const AppointmentScheduleModal: React.FC = () => {
-  const { activeModal, closeModal, showToast, selectedMonth, selectedYear, selectedDay, appointmentBookings, refreshAppointments, updateBookingStatus } = useApp();
+  const { activeModal, closeModal, showToast, selectedMonth, selectedYear, selectedDay, appointmentBookings, refreshAppointments, updateBookingStatus, cancelBooking } = useApp();
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; clientName: string } | null>(null);
   const { t, language } = useLanguage();
 
   const [title, setTitle] = useState<string>('');
@@ -761,7 +763,7 @@ export const AppointmentScheduleModal: React.FC = () => {
                             )}
                             <button
                               type="button"
-                              onClick={() => void updateBookingStatus(b.id, 2)}
+                              onClick={() => setCancelTarget({ id: b.id, clientName: b.clientName })}
                               className="px-2 py-0.5 rounded bg-[#f28b82]/15 hover:bg-[#f28b82]/25 text-[#f28b82] text-[11px] cursor-pointer"
                             >
                               Hủy
@@ -1002,6 +1004,15 @@ export const AppointmentScheduleModal: React.FC = () => {
           </main>
         </div>
       </div>
+      <CancelBookingModal
+        open={cancelTarget !== null}
+        clientName={cancelTarget?.clientName ?? ''}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={async (reason) => {
+          if (!cancelTarget) return false;
+          return cancelBooking(cancelTarget.id, reason);
+        }}
+      />
     </div>
   );
 };
