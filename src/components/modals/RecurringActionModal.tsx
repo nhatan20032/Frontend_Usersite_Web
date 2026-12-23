@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2, X, RefreshCw } from 'lucide-react';
 
 export const RecurringActionModal: React.FC = () => {
   const {
@@ -12,7 +11,22 @@ export const RecurringActionModal: React.FC = () => {
     deleteEvent,
   } = useApp();
 
-  const [deleteScope, setDeleteScope] = useState<'single' | 'all'>('all');
+  const [deleteScope, setDeleteScope] = useState<'single' | 'all'>('single');
+
+  useEffect(() => {
+    if (activeModal === 'recurring-action') {
+      setDeleteScope('single');
+    }
+  }, [activeModal, activeRecurringEvent?.id]);
+
+  useEffect(() => {
+    if (activeModal !== 'recurring-action') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRecurringModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal, closeRecurringModal]);
 
   if (activeModal !== 'recurring-action' || !activeRecurringEvent) return null;
 
@@ -27,107 +41,60 @@ export const RecurringActionModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="bg-[var(--surface-container)] border border-[var(--border-subtle)] max-w-md w-full rounded-2xl p-6 space-y-5 relative shadow-2xl text-[var(--text-primary)]">
-        <button
-          onClick={closeRecurringModal}
-          className="absolute top-4 right-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
-          title="Đóng"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div
+      className="fixed inset-0 z-[10060] bg-black/60 flex items-center justify-center p-4 animate-in fade-in duration-150"
+      onClick={closeRecurringModal}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="recurring-delete-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[340px] rounded-3xl bg-[#28292c] border border-[#3c4043] p-6 space-y-5 shadow-2xl text-[#e8eaed]"
+      >
+        <h3 id="recurring-delete-title" className="text-[18px] font-medium leading-snug">
+          Xóa sự kiện định kỳ
+        </h3>
 
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-rose-400 flex items-center justify-center shrink-0">
-            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-          </div>
-          <div>
-            <span className="text-[11px] font-medium text-[var(--text-muted)] flex items-center gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Sự kiện lặp lại</span>
-            </span>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              Xóa sự kiện trong chuỗi
-            </h3>
-          </div>
-        </div>
-
-        {/* Target summary */}
-        <div className="bg-[var(--surface-canvas)] border border-[var(--border-grid)] p-3 rounded-xl space-y-1 text-xs">
-          <p className="font-medium text-[var(--text-primary)] truncate">
-            {activeRecurringEvent.title}
-          </p>
-          <p className="text-[var(--text-secondary)] text-[11px]">
-            Tần suất: <span className="font-medium text-[var(--google-blue)]">{activeRecurringEvent.frequency || 'Lặp lại'}</span>
-          </p>
-        </div>
-
-        {/* Google Calendar style Choice Selector */}
-        <div className="space-y-2 text-xs">
-          <label
-            onClick={() => setDeleteScope('single')}
-            className={`flex items-start gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${
-              deleteScope === 'single'
-                ? 'border-rose-500/80 bg-rose-500/10 text-[var(--text-primary)]'
-                : 'border-[var(--border-grid)] bg-[var(--surface-canvas)] hover:border-[#3C4043] text-[var(--text-secondary)]'
-            }`}
-          >
+        <div className="space-y-3 text-sm">
+          <label className="flex items-center gap-3.5 cursor-pointer select-none">
             <input
               type="radio"
               name="deleteScope"
               checked={deleteScope === 'single'}
               onChange={() => setDeleteScope('single')}
-              className="mt-0.5 text-rose-500 focus:ring-0"
+              className="w-4 h-4 accent-[#8AB4F8] cursor-pointer focus-visible:ring-2 focus-visible:ring-[#8AB4F8]"
             />
-            <div>
-              <div className="font-semibold text-[var(--text-primary)]">Chỉ sự kiện này</div>
-              <div className="text-[11px] text-[var(--text-secondary)] font-normal">
-                Chỉ xóa sự kiện của ngày {activeRecurringEvent.day}/{activeRecurringEvent.month + 1}. Các ngày khác vẫn giữ nguyên.
-              </div>
-            </div>
+            <span className="text-[#e8eaed]">Sự kiện này</span>
           </label>
 
-          <label
-            onClick={() => setDeleteScope('all')}
-            className={`flex items-start gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${
-              deleteScope === 'all'
-                ? 'border-rose-500/80 bg-rose-500/10 text-[var(--text-primary)]'
-                : 'border-[var(--border-grid)] bg-[var(--surface-canvas)] hover:border-[#3C4043] text-[var(--text-secondary)]'
-            }`}
-          >
+          <label className="flex items-center gap-3.5 cursor-pointer select-none">
             <input
               type="radio"
               name="deleteScope"
               checked={deleteScope === 'all'}
               onChange={() => setDeleteScope('all')}
-              className="mt-0.5 text-rose-500 focus:ring-0"
+              className="w-4 h-4 accent-[#8AB4F8] cursor-pointer focus-visible:ring-2 focus-visible:ring-[#8AB4F8]"
             />
-            <div>
-              <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <span>Tất cả sự kiện trong chuỗi</span>
-              </div>
-              <div className="text-[11px] text-[var(--text-secondary)] font-normal">
-                Xóa toàn bộ các buổi lặp lại trong chuỗi này (bao gồm cả các tháng khác).
-              </div>
-            </div>
+            <span className="text-[#e8eaed]">Tất cả sự kiện</span>
           </label>
         </div>
 
-        {/* Buttons */}
-        <div className="flex gap-2.5 pt-2">
+        <div className="flex items-center justify-end gap-2 pt-1">
           <button
             type="button"
             onClick={closeRecurringModal}
-            className="flex-1 bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-2.5 rounded-full text-xs font-medium transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-full text-sm font-medium text-[#8AB4F8] hover:bg-[#303134] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8AB4F8]"
           >
-            Hủy bỏ
+            Huỷ
           </button>
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-medium py-2.5 rounded-full text-xs shadow transition-colors cursor-pointer"
+            autoFocus
+            className="h-9 px-6 rounded-full bg-[#8AB4F8] hover:bg-[#aecbfa] text-[#202124] text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8AB4F8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#28292c]"
           >
-            Xác nhận Xóa
+            OK
           </button>
         </div>
       </div>

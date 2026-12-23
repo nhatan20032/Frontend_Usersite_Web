@@ -123,3 +123,14 @@ test('isEventOnDate matches regular non-routine events only on their exact date'
   assert.equal(isEventOnDate(ev, 2026, 11, 13), true);
   assert.equal(isEventOnDate(ev, 2026, 11, 14), false);
 });
+
+test('isRecurringEvent identifies recurring events only and excludes routines and one-off events', () => {
+  const { isRecurringEvent } = loadCalendarMapping();
+  assert.equal(isRecurringEvent({ type: 'event', seriesId: 's-1', frequency: undefined }), true);
+  assert.equal(isRecurringEvent({ type: 'event', seriesId: undefined, frequency: 'Hàng ngày' }), true);
+  assert.equal(isRecurringEvent({ type: 'event', seriesId: undefined, frequency: 'Hàng tuần' }), true);
+  assert.equal(isRecurringEvent({ type: 'event', seriesId: undefined, frequency: 'Một lần' }), false);
+  assert.equal(isRecurringEvent({ type: 'event', seriesId: undefined, frequency: undefined }), false);
+  assert.equal(isRecurringEvent({ type: 'routine', seriesId: 's-1', frequency: 'Hàng ngày' }), false);
+  assert.equal(isRecurringEvent(null), false);
+});

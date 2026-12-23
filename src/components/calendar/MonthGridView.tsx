@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
-import { isEventOnDate } from '../../api/calendarMapping';
+import { isEventOnDate, isRecurringEvent } from '../../api/calendarMapping';
 import type { CalendarEvent, TaskItem } from '../../types';
 import { AppointmentPopover, type AppointmentPopoverTarget } from './AppointmentPopover';
+import { Popconfirm } from '../ui/Popconfirm';
 import { CalendarClock, CalendarCheck } from 'lucide-react';
 import {
   X,
@@ -49,7 +50,7 @@ const monthNamesShortEn = [
 ];
 
 export const MonthGridView: React.FC = () => {
-  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask, appointmentSettings, appointmentBookings } = useApp();
+  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask, openRecurringModal, appointmentSettings, appointmentBookings } = useApp();
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { language, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -529,24 +530,45 @@ export const MonthGridView: React.FC = () => {
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--google-rose)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
-                      disabled={item.readOnly}
-                      aria-label={t('common.delete') || 'Xóa'}
-                      title={item.readOnly ? 'Lịch chỉ xem' : t('common.delete') || 'Xóa'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isTask) {
-                          deleteTask(item.id - 10000);
-                        } else {
-                          deleteEvent(item.id);
-                        }
-                        setItemDetailPopover(null);
-                      }}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {!isTask && isRecurringEvent(item.rawEvent) ? (
+                      <button
+                        type="button"
+                        className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--google-rose)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                        disabled={item.readOnly}
+                        aria-label={t('common.delete') || 'Xóa'}
+                        title={item.readOnly ? 'Lịch chỉ xem' : t('common.delete') || 'Xóa'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setItemDetailPopover(null);
+                          openRecurringModal(item.rawEvent!, 'delete');
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <Popconfirm
+                        title={`Xóa "${item.title}"?`}
+                        disabled={item.readOnly}
+                        onConfirm={() => {
+                          if (isTask) {
+                            deleteTask(item.id - 10000);
+                          } else {
+                            deleteEvent(item.id);
+                          }
+                          setItemDetailPopover(null);
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--google-rose)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                          disabled={item.readOnly}
+                          aria-label={t('common.delete') || 'Xóa'}
+                          title={item.readOnly ? 'Lịch chỉ xem' : t('common.delete') || 'Xóa'}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </Popconfirm>
+                    )}
                     <button
                       type="button"
                       className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"

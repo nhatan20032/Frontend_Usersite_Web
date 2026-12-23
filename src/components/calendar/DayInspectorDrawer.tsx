@@ -2,8 +2,9 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { isEventOnDate } from '../../api/calendarMapping';
+import { isEventOnDate, isRecurringEvent } from '../../api/calendarMapping';
 import type { CalendarEvent } from '../../types';
+import { Popconfirm } from '../ui/Popconfirm';
 import {
   X,
   CalendarCheck2,
@@ -70,9 +71,7 @@ export const DayInspectorDrawer: React.FC = () => {
   });
 
   const handleDeleteItem = (targetEvent: CalendarEvent) => {
-    const isRecurring = Boolean(targetEvent.seriesId || (targetEvent.frequency && targetEvent.frequency !== 'Một lần'));
-
-    if (isRecurring) {
+    if (isRecurringEvent(targetEvent)) {
       openRecurringModal(targetEvent, 'delete');
     } else {
       deleteEvent(Number(targetEvent.id));
@@ -179,13 +178,29 @@ export const DayInspectorDrawer: React.FC = () => {
                         )}
                       </div>
 
-                      <button
-                        onClick={() => handleDeleteItem(ev)}
-                        className="p-1 text-[var(--text-muted)] hover:text-[#F28B82] hover:bg-[var(--surface-container-high)] rounded-lg transition-colors cursor-pointer"
-                        title="Xóa"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isRecurringEvent(ev) ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteItem(ev)}
+                          className="p-1 text-[var(--text-muted)] hover:text-[#F28B82] hover:bg-[var(--surface-container-high)] rounded-lg transition-colors cursor-pointer"
+                          title="Xóa"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <Popconfirm
+                          title={`Xóa "${ev.title}"?`}
+                          onConfirm={() => deleteEvent(Number(ev.id))}
+                        >
+                          <button
+                            type="button"
+                            className="p-1 text-[var(--text-muted)] hover:text-[#F28B82] hover:bg-[var(--surface-container-high)] rounded-lg transition-colors cursor-pointer"
+                            title="Xóa"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </Popconfirm>
+                      )}
                     </div>
 
                     {/* Location & Travel if event */}

@@ -2,6 +2,7 @@ import { routineApi } from '../../api/routineApi';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Select } from '../ui/Select';
+import { Popconfirm } from '../ui/Popconfirm';
 import {
   Lightbulb,
   Plus,
@@ -542,17 +543,18 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteEvent(routine.id);
-                              }}
-                              className="p-1 text-[var(--text-muted)] hover:text-[#EA4335] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
-                              title="Xóa thói quen"
+                            <Popconfirm
+                              title={`Xóa thói quen "${routine.title}"?`}
+                              onConfirm={() => deleteEvent(routine.id)}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                              <button
+                                type="button"
+                                className="p-1 text-[var(--text-muted)] hover:text-[#EA4335] hover:bg-[var(--surface-container-high)] rounded transition cursor-pointer"
+                                title="Xóa thói quen"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </Popconfirm>
                           </div>
                           {routine.streak !== undefined && (
                             <span

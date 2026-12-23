@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import type { SubTask } from '../../types';
 import { X } from 'lucide-react';
+import { Popconfirm } from '../ui/Popconfirm';
 
 interface SubtaskListProps {
   taskId: number;
@@ -42,15 +43,19 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           </label>
 
           {onDeleteSubtask && (
-            <button
-              type="button"
-              onClick={() => onDeleteSubtask(taskId, st.id)}
-              className="opacity-50 hover:opacity-100 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center"
-              title="Xóa việc con"
-              aria-label="Xóa việc con"
+            <Popconfirm
+              title={`Xóa "${st.title}"?`}
+              onConfirm={() => onDeleteSubtask(taskId, st.id)}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <button
+                type="button"
+                className="opacity-50 hover:opacity-100 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center"
+                title="Xóa việc con"
+                aria-label="Xóa việc con"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </Popconfirm>
           )}
         </div>
       ))}

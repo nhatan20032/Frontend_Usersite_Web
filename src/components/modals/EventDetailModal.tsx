@@ -2,7 +2,9 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { eventApi } from '../../api/eventApi';
+import { isRecurringEvent } from '../../api/calendarMapping';
 import { OsmLocationMap } from '../ui/OsmLocationMap';
+import { Popconfirm } from '../ui/Popconfirm';
 import {
   X,
   Clock,
@@ -48,7 +50,7 @@ const renderDescriptionWithLinks = (text: string) => {
 };
 
 export const EventDetailModal: React.FC = () => {
-  const { activeModal, activeEventId, closeModal, eventsData, deleteEvent, selectedMonth, respondToEvent, retrySync, showToast } = useApp();
+  const { activeModal, activeEventId, closeModal, eventsData, deleteEvent, openRecurringModal, selectedMonth, respondToEvent, retrySync, showToast } = useApp();
   const { language, t } = useLanguage();
   const [travelMinutes, setTravelMinutes] = React.useState<number>(30);
   const [savingTravelAlert, setSavingTravelAlert] = React.useState(false);
@@ -340,13 +342,34 @@ export const EventDetailModal: React.FC = () => {
 
         {/* Modal Actions */}
         <div className="flex gap-2 pt-2 border-t border-[var(--border-grid)]">
-          {event.backendId && !event.isShared && !event.isInvited && <button
-            onClick={handleDelete}
-            className="bg-[var(--surface-container-high)] hover:bg-[#D93025] text-[#F28B82] hover:text-white border border-[#3A3B3D] hover:border-transparent font-medium px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-rose)]"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>{t('common.delete')}</span>
-          </button>}
+          {event.backendId && !event.isShared && !event.isInvited && (
+            isRecurringEvent(event) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  closeModal();
+                  openRecurringModal(event, 'delete');
+                }}
+                className="bg-[var(--surface-container-high)] hover:bg-[#D93025] text-[#F28B82] hover:text-white border border-[#3A3B3D] hover:border-transparent font-medium px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-rose)]"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{t('common.delete')}</span>
+              </button>
+            ) : (
+              <Popconfirm
+                title={`Xóa "${event.title}"?`}
+                onConfirm={handleDelete}
+              >
+                <button
+                  type="button"
+                  className="bg-[var(--surface-container-high)] hover:bg-[#D93025] text-[#F28B82] hover:text-white border border-[#3A3B3D] hover:border-transparent font-medium px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-rose)]"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>{t('common.delete')}</span>
+                </button>
+              </Popconfirm>
+            )
+          )}
           <button
             onClick={closeModal}
             className="flex-1 bg-[var(--surface-container-high)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] font-semibold py-2 rounded-lg text-xs border border-[#3A3B3D] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"

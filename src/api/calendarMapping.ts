@@ -161,3 +161,8 @@ export const eventPayload = (e: Omit<CalendarEvent, 'id'>) => {
     visibility: e.visibility || 'private',
   };
 };
+
+export const isRecurringEvent = (
+  e?: Pick<CalendarEvent, 'type' | 'seriesId' | 'frequency'> | null
+): boolean =>
+  Boolean(e && e.type === 'event' && (e.seriesId || (e.frequency && e.frequency !== 'Một lần')));

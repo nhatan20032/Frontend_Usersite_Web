@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { TaskItem as TaskItemType } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { SubtaskList } from './SubtaskList';
+import { Popconfirm } from '../ui/Popconfirm';
 import { Clock, Bell, Trash2, Plus, Pencil, X } from 'lucide-react';
 
 interface TaskItemProps {
@@ -75,15 +76,19 @@ export const TaskItem: React.FC<TaskItemProps> = ({
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteTask(task.id)}
-                  aria-label={t('common.delete') || 'Xóa'}
-                  className="text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] cursor-pointer transition-colors min-w-[28px] min-h-[28px] flex items-center justify-center"
-                  title={t('common.delete') || 'Xóa'}
+                <Popconfirm
+                  title={`Xóa "${task.title}"?`}
+                  onConfirm={() => onDeleteTask(task.id)}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                  <button
+                    type="button"
+                    aria-label={t('common.delete') || 'Xóa'}
+                    className="text-[var(--text-muted)] hover:text-[#F28B82] p-1.5 rounded-full hover:bg-[var(--surface-container-high)] cursor-pointer transition-colors min-w-[28px] min-h-[28px] flex items-center justify-center"
+                    title={t('common.delete') || 'Xóa'}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </Popconfirm>
               </div>
             </div>
           </div>
