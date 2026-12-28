@@ -59,10 +59,6 @@ export const authApi = {
     const deviceId = getOrCreateWebDeviceId();
     return apiClient.post<AuthResponse>('/user/auth/login', { ...data, deviceId, deviceName: 'RoutinePulse Web', platform: PlatformType.WEB });
   },
-  googleLogin(idToken: string) {
-    const deviceId = getOrCreateWebDeviceId();
-    return apiClient.post<AuthResponse>('/user/auth/google', { idToken, deviceId, deviceName: 'RoutinePulse Web', platform: PlatformType.WEB });
-  },
   getProfile() {
     return apiClient.get<AuthResponse['user']>('/user/auth/me');
   },
