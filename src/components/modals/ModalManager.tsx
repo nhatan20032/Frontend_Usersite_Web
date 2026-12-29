@@ -11,6 +11,7 @@ import { SmartScheduleModal } from './SmartScheduleModal';
 import { FocusTimerModal } from './FocusTimerModal';
 import { PersonalAnalyticsModal } from './PersonalAnalyticsModal';
 import { FeedbackModal } from './FeedbackModal';
+import { SubscriptionRevokedModal } from './SubscriptionRevokedModal';
 
 export const ModalManager: React.FC = () => {
   const { openModal } = useApp();
@@ -34,6 +35,7 @@ export const ModalManager: React.FC = () => {
       <FocusTimerModal />
       <PersonalAnalyticsModal />
       <FeedbackModal />
+      <SubscriptionRevokedModal />
     </>
   );
 };
