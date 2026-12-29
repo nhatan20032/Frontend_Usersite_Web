@@ -56,15 +56,24 @@ export const Popconfirm: React.FC<PopconfirmProps> = ({
         setOpen(false);
       }
     };
+    let rafId: number | null = null;
+    const scheduleUpdatePos = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updatePos();
+      });
+    };
     document.addEventListener('mousedown', onMouseDown);
     document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('scroll', updatePos, true);
-    window.addEventListener('resize', updatePos);
+    window.addEventListener('scroll', scheduleUpdatePos, { capture: true, passive: true });
+    window.addEventListener('resize', scheduleUpdatePos, { passive: true });
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousedown', onMouseDown);
       document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('scroll', updatePos, true);
-      window.removeEventListener('resize', updatePos);
+      window.removeEventListener('scroll', scheduleUpdatePos, true);
+      window.removeEventListener('resize', scheduleUpdatePos);
     };
   }, [open, updatePos]);
 

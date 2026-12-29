@@ -136,15 +136,25 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       if (e.key === 'Escape') setIsOpen(false);
     };
 
+    let rafId: number | null = null;
+    const scheduleUpdatePosition = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updatePosition();
+      });
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('scroll', updatePosition, true);
-    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', scheduleUpdatePosition, { capture: true, passive: true });
+    window.addEventListener('resize', scheduleUpdatePosition, { passive: true });
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('scroll', updatePosition, true);
-      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', scheduleUpdatePosition, true);
+      window.removeEventListener('resize', scheduleUpdatePosition);
     };
   }, [isOpen, updatePosition]);
 

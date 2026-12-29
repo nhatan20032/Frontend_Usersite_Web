@@ -1,5 +1,4 @@
-import { initializeApp, getApps } from '@firebase/app';
-import { getMessaging, isSupported, register, unregister, onRegistered, type Messaging } from '@firebase/messaging';
+import type { Messaging } from '@firebase/messaging';
 import { apiClient } from '../api/apiClient';
 import { firebaseConfig, pushConfigured } from './firebaseConfig';
 let messaging: Messaging | undefined;
@@ -7,6 +6,10 @@ let detach: (() => void) | undefined;
 let generation = 0;
 export async function enableBrowserPush(requestPermission = true) {
   if (!pushConfigured) throw new Error('Chưa cấu hình Firebase Web và VAPID key.');
+  const [{ initializeApp, getApps }, { getMessaging, isSupported, register, onRegistered }] = await Promise.all([
+    import('@firebase/app'),
+    import('@firebase/messaging'),
+  ]);
   if (!window.isSecureContext || !await isSupported()) throw new Error('Trình duyệt cần HTTPS và hỗ trợ Web Push.');
   const permission = requestPermission ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') throw new Error('Chưa được cấp quyền thông báo.');
@@ -28,7 +31,10 @@ export async function disableBrowserPush() {
   ++generation; detach?.(); detach = undefined;
   const deviceId = localStorage.getItem('web_device_id');
   if (deviceId) await apiClient.put('/user/push/token', { deviceId, installationId: null });
-  if (messaging) await unregister(messaging);
+  if (messaging) {
+    const { unregister } = await import('@firebase/messaging');
+    await unregister(messaging);
+  }
   localStorage.setItem('web_push_enabled', 'false');
 }
 export function detachBrowserPush() { ++generation; detach?.(); detach = undefined; }

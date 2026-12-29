@@ -1,17 +1,32 @@
+import React, { Suspense, useEffect } from 'react';
 import { BrowserPushLifecycle } from './components/notifications/BrowserPushSettings';
 import { PreferencesProvider } from './context/PreferencesContext';
-import { PublicBookingPage } from './components/appointments/PublicBookingPage';
-import { PublicCancelBookingPage } from './components/appointments/PublicCancelBookingPage';
-import React, { useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider, useToasts } from './context/AppContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { LoginPage } from './components/auth/LoginPage';
-import { AppLayout } from './components/layout/AppLayout';
+
+const LoginPage = React.lazy(() =>
+  import('./components/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const AppLayout = React.lazy(() =>
+  import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout }))
+);
+const PublicBookingPage = React.lazy(() =>
+  import('./components/appointments/PublicBookingPage').then((m) => ({ default: m.PublicBookingPage }))
+);
+const PublicCancelBookingPage = React.lazy(() =>
+  import('./components/appointments/PublicCancelBookingPage').then((m) => ({ default: m.PublicCancelBookingPage }))
+);
+
+const PageFallback = (
+  <div className="min-h-screen w-full bg-[var(--surface-canvas)] flex items-center justify-center">
+    <div className="w-7 h-7 rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--google-blue)] animate-spin" />
+  </div>
+);
 
 const MainContent: React.FC = () => {
   const { isLoggedIn, refreshProfile } = useAuth();
-  const { showToast } = useApp();
+  const { showToast } = useToasts();
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -34,30 +49,34 @@ const MainContent: React.FC = () => {
     }
   }, [isLoggedIn, refreshProfile, showToast]);
 
-  if (/^\/cancel-booking\/?$/.test(window.location.pathname)) {
-    return <PublicCancelBookingPage />;
-  }
+  const renderView = () => {
+    if (/^\/cancel-booking\/?$/.test(window.location.pathname)) {
+      return <PublicCancelBookingPage />;
+    }
 
-  const bookingMatch = window.location.pathname.match(/^\/book\/([^/]+)\/?$/);
-  if (bookingMatch) return <PublicBookingPage slug={decodeURIComponent(bookingMatch[1])} />;
+    const bookingMatch = window.location.pathname.match(/^\/book\/([^/]+)\/?$/);
+    if (bookingMatch) return <PublicBookingPage slug={decodeURIComponent(bookingMatch[1])} />;
 
-  if (!isLoggedIn) {
-    return <LoginPage />;
-  }
+    if (!isLoggedIn) {
+      return <LoginPage />;
+    }
 
-  return <AppLayout />;
+    return <AppLayout />;
+  };
+
+  return <Suspense fallback={PageFallback}>{renderView()}</Suspense>;
 };
 
 function App() {
   return (
     <AuthProvider>
       <PreferencesProvider>
-      <LanguageProvider>
-        <AppProvider>
-          <BrowserPushLifecycle />
-          <MainContent />
-        </AppProvider>
-      </LanguageProvider>
+        <LanguageProvider>
+          <AppProvider>
+            <BrowserPushLifecycle />
+            <MainContent />
+          </AppProvider>
+        </LanguageProvider>
       </PreferencesProvider>
     </AuthProvider>
   );

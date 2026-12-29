@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useCalendarData, useUIState } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { isEventOnDate, isRecurringEvent } from '../../api/calendarMapping';
 import type { CalendarEvent, TaskItem } from '../../types';
+import type { DailyAvailabilitySlotDto, BookingDto } from '../../api/appointmentApi';
 import { AppointmentPopover, type AppointmentPopoverTarget } from './AppointmentPopover';
 import { Popconfirm } from '../ui/Popconfirm';
 import { CalendarClock, CalendarCheck } from 'lucide-react';
@@ -49,8 +50,33 @@ const monthNamesShortEn = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+const EMPTY_ITEMS: GridPreviewItem[] = [];
+const EMPTY_SLOTS: DailyAvailabilitySlotDto[] = [];
+const EMPTY_BOOKINGS: BookingDto[] = [];
+
 export const MonthGridView: React.FC = () => {
-  const { eventsData, tasksData, categoryFilters, searchQuery, selectedDay, selectedMonth, selectedYear, selectDate, openModal, openDayInspector, closeDayInspector, deleteEvent, deleteTask, respondToEvent, toggleTask, openRecurringModal, appointmentSettings, appointmentBookings } = useApp();
+  const {
+    eventsData,
+    tasksData,
+    deleteEvent,
+    deleteTask,
+    respondToEvent,
+    toggleTask,
+    appointmentSettings,
+    appointmentBookings,
+  } = useCalendarData();
+  const {
+    categoryFilters,
+    searchQuery,
+    selectedDay,
+    selectedMonth,
+    selectedYear,
+    selectDate,
+    openModal,
+    openDayInspector,
+    closeDayInspector,
+    openRecurringModal,
+  } = useUIState();
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const { language, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -111,11 +137,140 @@ export const MonthGridView: React.FC = () => {
     openDayInspector(day);
   };
 
-  const getRealToday = () => {
+  const realToday = useMemo(() => {
     const d = new Date();
     return { d: d.getDate(), m: d.getMonth(), y: d.getFullYear() };
-  };
-  const realToday = getRealToday();
+  }, []);
+
+  const showAppt = categoryFilters['appointment'] !== false;
+
+  const itemsByDay = useMemo(() => {
+    const map = new Map<string, GridPreviewItem[]>();
+    const push = (key: string, item: GridPreviewItem) => {
+      let arr = map.get(key);
+      if (!arr) {
+        arr = [];
+        map.set(key, arr);
+      }
+      arr.push(item);
+    };
+
+    for (const e of eventsData) {
+      const catId = e.categoryId || e.type;
+      if (categoryFilters[catId] === false) continue;
+      if (normalizedQuery) {
+        const titleMatch = e.title.toLowerCase().includes(normalizedQuery);
+        const descMatch = e.description?.toLowerCase().includes(normalizedQuery);
+        if (!titleMatch && !descMatch) continue;
+      }
+
+      const preview: GridPreviewItem = {
+        id: e.id,
+        title: e.isShared && e.ownerName ? `[${e.ownerName}] ${e.title}` : e.title,
+        itemType: e.type,
+        time: e.time,
+        colorTag: e.colorTag,
+        readOnly: !e.backendId || e.isShared || e.isInvited,
+        alertTime: e.alertTime,
+        description: e.description,
+        isInvited: e.isInvited,
+        myResponseStatus: e.myResponseStatus,
+        organizerName: e.organizerName,
+        organizerEmail: e.organizerEmail,
+        rawEvent: e,
+      };
+
+      if (e.type !== 'routine') {
+        if (e.year === selectedYear && e.month === selectedMonth) {
+          push(`${e.year}-${e.month}-${e.day}`, preview);
+        }
+      } else {
+        for (let d = 1; d <= daysInMonth; d++) {
+          if (isEventOnDate(e, selectedYear, selectedMonth, d)) {
+            push(`${selectedYear}-${selectedMonth}-${d}`, preview);
+          }
+        }
+      }
+    }
+
+    for (const tk of tasksData) {
+      const catId = tk.categoryId || 'task';
+      if (categoryFilters[catId] === false) continue;
+      if (normalizedQuery) {
+        const titleMatch = tk.title.toLowerCase().includes(normalizedQuery);
+        const descMatch = tk.description?.toLowerCase().includes(normalizedQuery);
+        if (!titleMatch && !descMatch) continue;
+      }
+
+      let taskY = -1;
+      let taskM = -1;
+      let taskD = -1;
+      if (tk.dueDate === 'Hôm nay') {
+        taskY = realToday.y;
+        taskM = realToday.m;
+        taskD = realToday.d;
+      } else {
+        const parsed = new Date(tk.dueDate);
+        if (!Number.isNaN(parsed.getTime())) {
+          taskY = parsed.getFullYear();
+          taskM = parsed.getMonth();
+          taskD = parsed.getDate();
+        } else if (tk.dueDate?.includes(':')) {
+          taskY = realToday.y;
+          taskM = realToday.m;
+          taskD = realToday.d;
+        }
+      }
+
+      if (taskY === selectedYear && taskM === selectedMonth) {
+        push(`${taskY}-${taskM}-${taskD}`, {
+          id: tk.id + 10000,
+          title: tk.title,
+          itemType: 'task',
+          time: tk.dueDate,
+          colorTag: tk.colorTag,
+          description: tk.description,
+          alertTime: tk.reminders,
+          rawTask: tk,
+        });
+      }
+    }
+
+    return map;
+  }, [eventsData, tasksData, categoryFilters, normalizedQuery, selectedYear, selectedMonth, daysInMonth, realToday]);
+
+  const slotsByDow = useMemo(() => {
+    const map = new Map<number, DailyAvailabilitySlotDto[]>();
+    if (!showAppt || !appointmentSettings) return map;
+    for (const s of appointmentSettings.slots) {
+      if (!s.isAvailable) continue;
+      let arr = map.get(s.dayIndex);
+      if (!arr) {
+        arr = [];
+        map.set(s.dayIndex, arr);
+      }
+      arr.push(s);
+    }
+    return map;
+  }, [showAppt, appointmentSettings]);
+
+  const bookingsByDay = useMemo(() => {
+    const map = new Map<string, BookingDto[]>();
+    if (!showAppt) return map;
+    for (const b of appointmentBookings) {
+      if (b.status === 'CANCELLED') continue;
+      const bd = new Date(b.meetingTime);
+      if (Number.isNaN(bd.getTime())) continue;
+      const key = `${bd.getFullYear()}-${bd.getMonth()}-${bd.getDate()}`;
+      let arr = map.get(key);
+      if (!arr) {
+        arr = [];
+        map.set(key, arr);
+      }
+      arr.push(b);
+    }
+    return map;
+  }, [showAppt, appointmentBookings]);
 
   return (
     <div className="w-full h-full flex flex-col select-none overflow-hidden bg-[var(--surface-canvas)] transition-colors duration-200">
@@ -151,78 +306,13 @@ export const MonthGridView: React.FC = () => {
 
         {/* Current month dynamic days */}
         {currentMonthDays.map((d) => {
-          const dayEvents = eventsData.filter((e) => {
-            if (!isEventOnDate(e, selectedYear, selectedMonth, d)) return false;
-            const catId = e.categoryId || e.type;
-            if (categoryFilters[catId] === false) return false;
-            if (normalizedQuery) {
-              const titleMatch = e.title.toLowerCase().includes(normalizedQuery);
-              const descMatch = e.description?.toLowerCase().includes(normalizedQuery);
-              if (!titleMatch && !descMatch) return false;
-            }
-            return true;
-          });
-
-          const dayTasks = tasksData.filter((t) => {
-            const catId = t.categoryId || 'task';
-            if (categoryFilters[catId] === false) return false;
-            if (normalizedQuery) {
-              const titleMatch = t.title.toLowerCase().includes(normalizedQuery);
-              const descMatch = t.description?.toLowerCase().includes(normalizedQuery);
-              if (!titleMatch && !descMatch) return false;
-            }
-            const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
-            if (t.dueDate === 'Hôm nay' && isRealToday) return true;
-            const taskDate = new Date(t.dueDate);
-            if (!isNaN(taskDate.getTime())) {
-              return taskDate.getDate() === d && taskDate.getMonth() === selectedMonth && taskDate.getFullYear() === selectedYear;
-            }
-            if (t.dueDate?.includes(':') && isRealToday) return true;
-            return false;
-          });
-
-          const allItems: GridPreviewItem[] = [
-            ...dayEvents.map(e => ({
-              id: e.id,
-              title: e.isShared && e.ownerName ? `[${e.ownerName}] ${e.title}` : e.title,
-              itemType: e.type,
-              time: e.time,
-              colorTag: e.colorTag,
-              readOnly: !e.backendId || e.isShared || e.isInvited,
-              alertTime: e.alertTime,
-              description: e.description,
-              isInvited: e.isInvited,
-              myResponseStatus: e.myResponseStatus,
-              organizerName: e.organizerName,
-              organizerEmail: e.organizerEmail,
-              rawEvent: e,
-            })),
-            ...dayTasks.map(t => ({
-              id: t.id + 10000,
-              title: t.title,
-              itemType: 'task' as const,
-              time: t.dueDate,
-              colorTag: t.colorTag,
-              description: t.description,
-              alertTime: t.reminders,
-              rawTask: t,
-            }))
-          ];
-
+          const dayKey = `${selectedYear}-${selectedMonth}-${d}`;
+          const allItems = itemsByDay.get(dayKey) ?? EMPTY_ITEMS;
           const isRealToday = d === realToday.d && selectedMonth === realToday.m && selectedYear === realToday.y;
           const isSelectedDay = d === selectedDay;
-          const cellDow = new Date(selectedYear, selectedMonth, d).getDay();
-          const showAppt = categoryFilters['appointment'] !== false;
-          const cellApptSlots = showAppt && appointmentSettings
-            ? appointmentSettings.slots.filter((s) => s.isAvailable && s.dayIndex === cellDow)
-            : [];
-          const cellBookings = showAppt
-            ? appointmentBookings.filter((b) => {
-                if (b.status === 'CANCELLED') return false;
-                const bd = new Date(b.meetingTime);
-                return bd.getFullYear() === selectedYear && bd.getMonth() === selectedMonth && bd.getDate() === d;
-              })
-            : [];
+          const cellDow = (firstDayIndex + d) % 7; // 0 = Sun, 1 = Mon, ..., 6 = Sat
+          const cellApptSlots = slotsByDow.get(cellDow) ?? EMPTY_SLOTS;
+          const cellBookings = bookingsByDay.get(dayKey) ?? EMPTY_BOOKINGS;
 
           return (
             <div
@@ -662,7 +752,7 @@ export const MonthGridView: React.FC = () => {
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[var(--google-blue-primary)] transition-all"
+                          className="h-full rounded-full bg-[var(--google-blue-primary)] transition-[width] duration-200"
                           style={{ width: `${Math.round((subtaskDone / subtaskTotal) * 100)}%` }}
                         />
                       </div>

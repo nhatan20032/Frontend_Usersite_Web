@@ -19,6 +19,37 @@ import {
 } from 'lucide-react';
 import type { RoutineTemplate } from '../../data/routineTemplates';
 
+let cachedRoutineTemplates: RoutineTemplate[] | null = null;
+let cachedRoutineTemplatesPromise: Promise<RoutineTemplate[]> | null = null;
+
+function getCachedRoutineTemplates(): Promise<RoutineTemplate[]> {
+  if (cachedRoutineTemplates) return Promise.resolve(cachedRoutineTemplates);
+  if (!cachedRoutineTemplatesPromise) {
+    cachedRoutineTemplatesPromise = routineApi
+      .getTemplates()
+      .then((data) => {
+        const mapped: RoutineTemplate[] = data.map((t) => ({
+          id: t.id,
+          title: t.title,
+          description: t.description || '',
+          time: '07:00 AM',
+          frequency: 'Hàng ngày',
+          category: 'productivity',
+          badge: '',
+          badgeColor: '#1A73E8',
+          subroutines: (t.items || []).map((i: { title: string }) => i.title),
+        }));
+        cachedRoutineTemplates = mapped;
+        return mapped;
+      })
+      .catch((err) => {
+        cachedRoutineTemplatesPromise = null;
+        throw err;
+      });
+  }
+  return cachedRoutineTemplatesPromise;
+}
+
 interface NotesRoutineSidebarPanelProps {
   onClose?: () => void;
   onOpenCreateModal?: () => void;
@@ -57,12 +88,18 @@ export const NotesRoutineSidebarPanel: React.FC<NotesRoutineSidebarPanelProps> =
   const [selectedColor, setSelectedColor] = useState<'amber' | 'blue' | 'green' | 'purple'>('amber');
   const [filterTab, setFilterTab] = useState<'all' | 'pinned' | 'notes'>('all');
 
-  const [templates, setTemplates] = useState<RoutineTemplate[]>([]);
+  const [templates, setTemplates] = useState<RoutineTemplate[]>(() => cachedRoutineTemplates ?? []);
   useEffect(() => {
-    routineApi.getTemplates().then(data => setTemplates(data.map(t => ({
-      id: t.id, title: t.title, description: t.description || '', time: '07:00 AM', frequency: 'Hàng ngày',
-      category: 'productivity', badge: '', badgeColor: '#1A73E8', subroutines: (t.items || []).map((i: { title: string }) => i.title),
-    })))).catch((e: Error) => showToast('Không tải được mẫu', e.message, 'error'));
+    if (cachedRoutineTemplates) return;
+    let active = true;
+    getCachedRoutineTemplates()
+      .then((mapped) => {
+        if (active) setTemplates(mapped);
+      })
+      .catch((e: Error) => {
+        if (active) showToast('Không tải được mẫu', e.message, 'error');
+      });
+    return () => { active = false; };
   }, []);
 
   // State for Editing Note

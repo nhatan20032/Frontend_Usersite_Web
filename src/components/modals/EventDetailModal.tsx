@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { eventApi } from '../../api/eventApi';
 import { isRecurringEvent } from '../../api/calendarMapping';
-import { OsmLocationMap } from '../ui/OsmLocationMap';
+const OsmLocationMap = React.lazy(() =>
+  import('../ui/OsmLocationMap').then((m) => ({ default: m.OsmLocationMap }))
+);
 import { Popconfirm } from '../ui/Popconfirm';
 import {
   X,
@@ -218,7 +220,9 @@ export const EventDetailModal: React.FC = () => {
               )}
 
               {event.latitude != null && event.longitude != null && (
-                <OsmLocationMap lat={event.latitude} lng={event.longitude} height={150} />
+                <Suspense fallback={<div className="h-[150px] rounded-xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] animate-pulse" />}>
+                  <OsmLocationMap lat={event.latitude} lng={event.longitude} height={150} />
+                </Suspense>
               )}
 
               {(event.travelTime || event.alertTime) && (

@@ -7,6 +7,17 @@ import { ColorPicker } from '../ui/ColorPicker';
 import { PanelLeftClose, Plus, ChevronDown, Trash2, Palette, Check, X, Sparkles, Flame } from 'lucide-react';
 import { subscriptionApi } from '../../api/subscriptionApi';
 
+let cachedPlansPromise: ReturnType<typeof subscriptionApi.getPlans> | null = null;
+function getCachedPlans(): ReturnType<typeof subscriptionApi.getPlans> {
+  if (!cachedPlansPromise) {
+    cachedPlansPromise = subscriptionApi.getPlans().catch((err) => {
+      cachedPlansPromise = null;
+      throw err;
+    });
+  }
+  return cachedPlansPromise;
+}
+
 const PRESET_COLORS = [
   '#8AB4F8', // Blue
   '#FDD663', // Amber / Yellow
@@ -53,7 +64,7 @@ export const LeftSidebar: React.FC = () => {
       return;
     }
     let active = true;
-    subscriptionApi.getPlans().then((plans: any[]) => {
+    getCachedPlans().then((plans: any[]) => {
       if (!active || !Array.isArray(plans)) return;
       const promo = plans.find((p) =>
         (p.campaignTitle && String(p.campaignTitle).trim().length > 0) ||
@@ -423,7 +434,7 @@ export const LeftSidebar: React.FC = () => {
             </div>
             <div className="h-1.5 w-full rounded-full bg-[var(--border-grid)] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${
+                className={`h-full rounded-full transition-[width,background-color] ${
                   pendingTaskCount >= 9 ? 'bg-[#F28B82]' : 'bg-[var(--google-blue-primary)]'
                 }`}
                 style={{ width: `${Math.min(100, (pendingTaskCount / 10) * 100)}%` }}

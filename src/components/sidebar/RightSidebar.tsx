@@ -74,9 +74,8 @@ export const RightSidebar: React.FC = () => {
     if (!aiResult) return;
     setIsApplying(true);
     try {
-      let count = 0;
-      for (const t of aiResult.suggestedTasks) {
-        await addTask({
+      const taskPromises = aiResult.suggestedTasks.map((t) =>
+        addTask({
           title: t.title,
           priority: (t.priority === PriorityLevel.HIGH || t.priority === PriorityLevel.URGENT || Number(t.priority) >= 2)
             ? 'high'
@@ -84,16 +83,17 @@ export const RightSidebar: React.FC = () => {
               ? 'medium'
               : 'low',
           subtasks: t.subtasks.map((st, i) => ({ id: i + 1, title: st, completed: false })),
-        });
-        count++;
-      }
-      if (aiResult.suggestedRoutine) {
-        await addRoutine({
-          title: aiResult.suggestedRoutine.title,
-          time: aiResult.suggestedRoutine.time || '07:00 AM',
-          subroutines: aiResult.suggestedRoutine.subroutines,
-        });
-      }
+        })
+      );
+      const routinePromise = aiResult.suggestedRoutine
+        ? addRoutine({
+            title: aiResult.suggestedRoutine.title,
+            time: aiResult.suggestedRoutine.time || '07:00 AM',
+            subroutines: aiResult.suggestedRoutine.subroutines,
+          })
+        : Promise.resolve();
+      await Promise.all([...taskPromises, routinePromise]);
+      const count = aiResult.suggestedTasks.length;
       showToast(
         'Đã áp dụng thành công',
         `Đã thêm ${count} công việc ${aiResult.suggestedRoutine ? 'và 1 thói quen' : ''} vào danh sách!`,
@@ -155,7 +155,7 @@ export const RightSidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openModal('create')}
-                className="w-8 h-8 rounded-lg bg-[var(--google-blue-primary)] text-white hover:brightness-110 transition-all flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
+                className="w-8 h-8 rounded-lg bg-[var(--google-blue-primary)] text-white hover:brightness-110 transition-[filter] flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--google-blue)]"
                 title={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
                 aria-label={t('sidebar.addTaskTooltip') || 'Thêm công việc'}
               >

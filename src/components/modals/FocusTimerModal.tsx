@@ -7,7 +7,6 @@ const PRESETS = [15, 25, 50];
 
 export const FocusTimerModal: React.FC = () => {
   const { activeModal, closeModal, tasksData, eventsData, showToast } = useApp();
-  const routinesList = eventsData.filter((e) => e.categoryId === 'routine');
   const [minutes, setMinutes] = useState(25);
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
@@ -33,6 +32,8 @@ export const FocusTimerModal: React.FC = () => {
   }, [running]);
 
   if (!isOpen) return null;
+
+  const routinesList = eventsData.filter((e) => e.categoryId === 'routine');
 
   const selectPreset = (m: number) => {
     setRunning(false);
@@ -96,7 +97,7 @@ export const FocusTimerModal: React.FC = () => {
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="w-full max-w-md rounded-2xl bg-[var(--surface-container)] border border-[var(--border-subtle)] p-6 shadow-2xl text-[var(--text-primary)]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

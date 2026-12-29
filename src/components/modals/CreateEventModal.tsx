@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -11,7 +11,9 @@ import { Select } from '../ui/Select';
 import { Input } from '../ui/Input';
 import { DatePicker } from '../ui/DatePicker';
 import { ColorPicker } from '../ui/ColorPicker';
-import { OsmLocationMap } from '../ui/OsmLocationMap';
+const OsmLocationMap = React.lazy(() =>
+  import('../ui/OsmLocationMap').then((m) => ({ default: m.OsmLocationMap }))
+);
 import {
   X,
   Clock,
@@ -885,16 +887,18 @@ export const CreateEventModal: React.FC = () => {
                   {(showMapPicker || latitude != null) && (
                     <div className="pl-8 space-y-2">
                       {showMapPicker && (
-                        <OsmLocationMap
-                          lat={latitude}
-                          lng={longitude}
-                          interactive
-                          onPick={(lat, lng, label) => {
-                            setLatitude(lat);
-                            setLongitude(lng);
-                            if (label) setLocation(label);
-                          }}
-                        />
+                        <Suspense fallback={<div className="h-[220px] rounded-xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] animate-pulse" />}>
+                          <OsmLocationMap
+                            lat={latitude}
+                            lng={longitude}
+                            interactive
+                            onPick={(lat, lng, label) => {
+                              setLatitude(lat);
+                              setLongitude(lng);
+                              if (label) setLocation(label);
+                            }}
+                          />
+                        </Suspense>
                       )}
                       <div className="flex items-center gap-2">
                         <Input

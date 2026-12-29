@@ -57,9 +57,24 @@ export const TopHeader: React.FC = () => {
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState<boolean>(false);
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
+  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  const [prevSearchQuery, setPrevSearchQuery] = useState<string>(searchQuery);
   const notifRef = useRef<HTMLDivElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
+
+  if (prevSearchQuery !== searchQuery) {
+    setPrevSearchQuery(searchQuery);
+    setLocalSearch(searchQuery);
+  }
+
+  useEffect(() => {
+    if (localSearch === searchQuery) return;
+    const timer = window.setTimeout(() => {
+      setSearchQuery(localSearch);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [localSearch, searchQuery, setSearchQuery]);
 
   const [notifications, setNotifications] = useState<Array<{
     id: string;
@@ -328,10 +343,24 @@ export const TopHeader: React.FC = () => {
 
   const clearAllNotifications = () =>
     runNotifMutation(async () => {
-      for (const n of notifications) {
-        await notificationApi.deleteNotification(n.id);
-        setNotifications(prev => prev.filter(item => item.id !== n.id));
+      const targets = notifications;
+      if (targets.length === 0) return;
+      const results = await Promise.allSettled(
+        targets.map((n) => notificationApi.deleteNotification(n.id))
+      );
+      const deletedIds = new Set<string>();
+      let firstError: unknown = null;
+      results.forEach((res, idx) => {
+        if (res.status === 'fulfilled') {
+          deletedIds.add(targets[idx].id);
+        } else if (!firstError) {
+          firstError = res.reason;
+        }
+      });
+      if (deletedIds.size > 0) {
+        setNotifications((prev) => prev.filter((item) => !deletedIds.has(item.id)));
       }
+      if (firstError) throw firstError;
     }, 'Không thể xóa thông báo');
 
   return (
@@ -422,19 +451,20 @@ export const TopHeader: React.FC = () => {
           <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            value={searchQuery}
+            value={localSearch}
             onFocus={() => setIsSearchFocused(true)}
             onChange={(e) => {
-              setSearchQuery(e.target.value);
+              setLocalSearch(e.target.value);
               setIsSearchFocused(true);
             }}
             placeholder={t('header.searchPlaceholder') || 'Tìm kiếm sự kiện, công việc...'}
             className="w-full bg-[var(--surface-container)] border border-[var(--border-subtle)] focus:border-[var(--google-blue)] text-[var(--text-primary)] rounded-full pl-10 pr-9 py-2 text-xs placeholder-[var(--text-muted)] transition-colors focus:outline-none focus:bg-[var(--surface-container-high)]"
           />
-          {searchQuery && (
+          {localSearch && (
             <button
               type="button"
               onClick={() => {
+                setLocalSearch('');
                 setSearchQuery('');
                 setIsSearchFocused(false);
               }}
@@ -528,7 +558,7 @@ export const TopHeader: React.FC = () => {
           aria-label={language === 'vi' ? 'Tìm kiếm' : 'Search'}
           aria-expanded={isMobileSearchOpen}
           className={`p-2 rounded-full transition-colors cursor-pointer md:hidden ${
-            isMobileSearchOpen || searchQuery
+            isMobileSearchOpen || localSearch
               ? 'text-[var(--google-blue)] bg-[var(--surface-container-high)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]'
           }`}
@@ -685,10 +715,10 @@ export const TopHeader: React.FC = () => {
             <input
               type="text"
               autoFocus
-              value={searchQuery}
+              value={localSearch}
               onFocus={() => setIsSearchFocused(true)}
               onChange={(e) => {
-                setSearchQuery(e.target.value);
+                setLocalSearch(e.target.value);
                 setIsSearchFocused(true);
               }}
               placeholder={t('header.searchPlaceholder') || 'Tìm kiếm sự kiện, công việc...'}
@@ -697,6 +727,7 @@ export const TopHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                setLocalSearch('');
                 setSearchQuery('');
                 setIsSearchFocused(false);
                 setIsMobileSearchOpen(false);
