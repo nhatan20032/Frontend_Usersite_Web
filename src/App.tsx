@@ -25,7 +25,7 @@ const PageFallback = (
 );
 
 const MainContent: React.FC = () => {
-  const { isLoggedIn, refreshProfile } = useAuth();
+  const { isLoggedIn, isAuthLoading, refreshProfile } = useAuth();
   const { showToast } = useToasts();
 
   useEffect(() => {
@@ -56,6 +56,10 @@ const MainContent: React.FC = () => {
 
     const bookingMatch = window.location.pathname.match(/^\/book\/([^/]+)\/?$/);
     if (bookingMatch) return <PublicBookingPage slug={decodeURIComponent(bookingMatch[1])} />;
+
+    if (isAuthLoading) {
+      return PageFallback;
+    }
 
     if (!isLoggedIn) {
       return <LoginPage />;

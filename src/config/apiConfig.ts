@@ -3,7 +3,7 @@
  * Khi cần thay đổi Base URL hoặc đường dẫn kết nối, chỉ cần chỉnh sửa tại file này hoặc qua biến môi trường (.env).
  */
 
-const RAW_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const RAW_API_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
 /**
  * Base URL chính của API (ví dụ: http://localhost:5000/api/v1)

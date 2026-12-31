@@ -10,6 +10,7 @@ interface AuthContextType {
   subscriptionTier: SubscriptionTier;
   isPremium: boolean;
   isLoggedIn: boolean;
+  isAuthLoading: boolean;
   loginWithApi: (email: string, password: string) => Promise<boolean>;
   registerWithApi: (email: string, password: string, fullName: string, phone?: string, referralCode?: string) => Promise<boolean>;
   logout: () => void;
@@ -18,10 +19,16 @@ interface AuthContextType {
   hasFeature: (featureCode: string) => boolean;
 }
 
+function getAvatarInitial(fullName?: string | null): string {
+  const parts = (fullName || 'User').trim().split(/\s+/).filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1].substring(0, 2).toUpperCase() : 'RP';
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
 
   const subscriptionTier: SubscriptionTier = currentUser?.subscriptionTier || 'FREE';
   const isPremium = subscriptionTier === 'PRO' || subscriptionTier === 'VIP' || Boolean(currentUser?.isPremium);
@@ -33,8 +40,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     authApi.getProfile()
       .then((resUser) => {
         if (resUser) {
-          const nameParts = (resUser.fullName || 'User').trim().split(' ');
-          const avatarInitial = nameParts.length > 0 ? nameParts[nameParts.length - 1].substring(0, 2).toUpperCase() : 'RP';
           const updated: User = {
             phone: resUser.phone,
             birthday: resUser.birthday,
@@ -48,7 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             planName: resUser.planName,
             planExpiresAt: resUser.planExpiresAt,
             features: resUser.features,
-            avatarInitial,
+            avatarInitial: getAvatarInitial(resUser.fullName),
             avatarUrl: resUser.avatarUrl,
           };
           setCurrentUser(updated);
@@ -56,6 +61,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch(() => {
         setCurrentUser(null);
+      })
+      .finally(() => {
+        setIsAuthLoading(false);
       });
 
     const handleAuthExpired = () => {
@@ -67,57 +75,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 
   const loginWithApi = async (email: string, password: string): Promise<boolean> => {
-    try {
-      const res = await authApi.login({ email, password });
-      const nameParts = res.user.fullName.trim().split(' ');
-      const avatarInitial = nameParts.length > 0 ? nameParts[nameParts.length - 1].substring(0, 2).toUpperCase() : 'RP';
-      const user: User = {
-        id: res.user.id,
-        isLoggedIn: true,
-        name: res.user.fullName,
-        email: res.user.email,
-        role: res.user.isPremium ? 'PREMIUM_USER' : 'FREE_USER',
-        subscriptionTier: res.user.subscriptionTier as SubscriptionTier,
-        isPremium: res.user.isPremium,
-        planName: res.user.planName,
-        planExpiresAt: res.user.planExpiresAt,
-        features: res.user.features,
-        avatarInitial,
-        avatarUrl: res.user.avatarUrl,
-      };
-      setCurrentUser(user);
-      return true;
-    } catch {
-      return false;
-    }
+    const res = await authApi.login({ email, password });
+    const user: User = {
+      id: res.user.id,
+      isLoggedIn: true,
+      name: res.user.fullName,
+      email: res.user.email,
+      role: res.user.isPremium ? 'PREMIUM_USER' : 'FREE_USER',
+      subscriptionTier: res.user.subscriptionTier as SubscriptionTier,
+      isPremium: res.user.isPremium,
+      planName: res.user.planName,
+      planExpiresAt: res.user.planExpiresAt,
+      features: res.user.features,
+      avatarInitial: getAvatarInitial(res.user.fullName),
+      avatarUrl: res.user.avatarUrl,
+    };
+    setCurrentUser(user);
+    return true;
   };
 
   const registerWithApi = async (email: string, password: string, fullName: string, phone?: string, referralCode?: string): Promise<boolean> => {
-    try {
-      const res = await authApi.register({ email, password, fullName, phone, referralCode });
-      const nameParts = res.user.fullName.trim().split(' ');
-      const avatarInitial = nameParts.length > 0 ? nameParts[nameParts.length - 1].substring(0, 2).toUpperCase() : 'RP';
-      const user: User = {
-        id: res.user.id,
-        isLoggedIn: true,
-        name: res.user.fullName,
-        email: res.user.email,
-        role: 'FREE_USER',
-        subscriptionTier: 'FREE',
-        isPremium: false,
-        avatarInitial,
-        features: [],
-      };
-      setCurrentUser(user);
-      return true;
-    } catch {
-      return false;
-    }
+    const res = await authApi.register({ email, password, fullName, phone, referralCode });
+    const user: User = {
+      id: res.user.id,
+      isLoggedIn: true,
+      name: res.user.fullName,
+      email: res.user.email,
+      role: 'FREE_USER',
+      subscriptionTier: 'FREE',
+      isPremium: false,
+      avatarInitial: getAvatarInitial(res.user.fullName),
+      features: [],
+    };
+    setCurrentUser(user);
+    return true;
   };
 
   const logout = async () => {
     try { await disableBrowserPush(); } catch { /* Session revocation still prevents delivery to this device. */ }
-    try { await authApi.logout(); } catch { /* Report offline logout limit in notification settings. */ }
+    try { await authApi.logout(undefined, localStorage.getItem('web_device_id') || undefined); } catch { /* Report offline logout limit in notification settings. */ }
     setCurrentUser(null);
   };
   const updateProfile = async (name: string, _email: string, phone: string, birthday?: string, avatarUrl?: string) => {
@@ -132,7 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(previous => previous?.id !== expectedId ? previous : ({ id: user.id, isLoggedIn: true, name: user.fullName, email: user.email,
       phone: user.phone, birthday: user.birthday, role: user.isPremium ? 'PREMIUM_USER' : 'FREE_USER',
       subscriptionTier: user.subscriptionTier, isPremium: user.isPremium, planName: user.planName,
-      planExpiresAt: user.planExpiresAt, features: user.features, avatarInitial: user.fullName.slice(0, 2).toUpperCase(), avatarUrl: user.avatarUrl }));
+      planExpiresAt: user.planExpiresAt, features: user.features, avatarInitial: getAvatarInitial(user.fullName), avatarUrl: user.avatarUrl }));
   };
   useEffect(() => {
     if (!currentUser) return;
@@ -153,6 +149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subscriptionTier,
         isPremium,
         isLoggedIn,
+        isAuthLoading,
         loginWithApi,
         registerWithApi,
         logout,

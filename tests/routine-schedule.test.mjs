@@ -4,6 +4,16 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+function loadEnums() {
+  const exports = {};
+  const code = ts.transpileModule(
+    readFileSync(new URL('../src/constants/enums.ts', import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+  ).outputText;
+  vm.runInNewContext(code, { exports });
+  return exports;
+}
+
 function loadCalendarMapping() {
   const exports = {};
   const code = ts.transpileModule(
@@ -12,7 +22,11 @@ function loadCalendarMapping() {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }
   ).outputText;
-  vm.runInNewContext(code, { exports, Date, Map, Set, Math, Number, String, Array, Error, Intl, Boolean });
+  const customRequire = (id) => {
+    if (id === '../constants/enums') return loadEnums();
+    throw new Error(`Unexpected require: ${id}`);
+  };
+  vm.runInNewContext(code, { exports, require: customRequire, Date, Map, Set, Math, Number, String, Array, Error, Intl, Boolean });
   return exports;
 }
 

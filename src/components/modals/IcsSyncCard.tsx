@@ -4,7 +4,7 @@ import { icsApi } from '../../api/icsApi';
 import { useApp } from '../../context/AppContext';
 
 export const IcsSyncCard: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, retrySync } = useApp();
   const [feedUrl, setFeedUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -47,7 +47,7 @@ export const IcsSyncCard: React.FC = () => {
         `Đã nhập ${res.importedCount} sự kiện (bỏ qua ${res.skippedCount} trùng/lỗi).`,
         'success',
       );
-      window.dispatchEvent(new Event('holiday-region-changed'));
+      await retrySync();
     } catch (err) {
       showToast('Lỗi nhập .ics', (err as Error).message, 'error');
     } finally {

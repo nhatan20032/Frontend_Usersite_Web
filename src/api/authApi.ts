@@ -52,8 +52,8 @@ export const authApi = {
     return apiClient.request<{ id: string; kind: string; url: string; size: number }>('/assets', { method: 'POST', body: data });
   },
   register(data: RegisterDto) {
-    getOrCreateWebDeviceId();
-    return apiClient.post<AuthResponse>('/user/auth/register', data);
+    const deviceId = getOrCreateWebDeviceId();
+    return apiClient.post<AuthResponse>('/user/auth/register', { ...data, deviceId, deviceName: 'RoutinePulse Web', platform: PlatformType.WEB });
   },
   login(data: LoginDto) {
     const deviceId = getOrCreateWebDeviceId();
@@ -66,7 +66,8 @@ export const authApi = {
     return apiClient.post<{ token: string; refreshToken: string; expiresAt: string }>('/user/auth/refresh-token', { refreshToken });
   },
   logout(refreshToken?: string, deviceId?: string) {
-    return apiClient.post<{ message: string }>('/user/auth/logout', { refreshToken, deviceId });
+    const resolvedDeviceId = deviceId ?? localStorage.getItem('web_device_id') ?? undefined;
+    return apiClient.post<{ message: string }>('/user/auth/logout', { refreshToken, deviceId: resolvedDeviceId });
   },
   forgotPassword(email: string) {
     return apiClient.post<{ message: string }>('/user/auth/forgot-password', { email });

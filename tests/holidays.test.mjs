@@ -5,12 +5,26 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { createRequire } from 'node:module';
 
+function loadEnums() {
+  const exports = {};
+  const code = ts.transpileModule(
+    readFileSync(new URL('../src/constants/enums.ts', import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+  ).outputText;
+  vm.runInNewContext(code, { exports });
+  return exports;
+}
+
 function holidays(get, preference = null) {
   const exports = {};
   const code = ts.transpileModule(readFileSync(new URL('../src/utils/vietnamHolidays.ts', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  vm.runInNewContext(code, { exports, Date, localStorage: { getItem: () => preference }, require: () => ({ apiClient: { get } }) });
+  const customRequire = (id) => {
+    if (id === '../constants/enums') return loadEnums();
+    return { apiClient: { get } };
+  };
+  vm.runInNewContext(code, { exports, Date, localStorage: { getItem: () => preference }, require: customRequire });
   return exports;
 }
 test('holidays use the selected backend region and date without timezone shifts', async () => {
