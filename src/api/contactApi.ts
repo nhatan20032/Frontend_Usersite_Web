@@ -13,6 +13,7 @@ export interface UserContactDto {
   status: ContactPresenceStatus;
   connectionStatus?: ContactConnectionStatus;
   friendUserId?: string;
+  bookingSlug?: string | null;
 }
 
 export interface UserLookupResult {

@@ -8,6 +8,7 @@ import { getAssetUrl } from '../../config/apiConfig';
 import type { UserLookupResult } from '../../api/contactApi';
 import { syncHubClient } from '../../services/syncHubClient';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { BookFriendAppointmentModal } from '../modals/BookFriendAppointmentModal';
 import {
   Users,
   Search,
@@ -39,6 +40,7 @@ export interface Contact {
   status: 'online' | 'busy' | 'offline';
   connectionStatus?: 'NONE' | 'PENDING' | 'OUTGOING' | 'INCOMING' | 'CONNECTED';
   friendUserId?: string;
+  bookingSlug?: string | null;
 }
 
 interface ContactsCompanionPanelProps {
@@ -47,11 +49,12 @@ interface ContactsCompanionPanelProps {
 
 export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ onClose: _onClose }) => {
   const { currentUser } = useAuth();
-  const { openModal, showToast, refreshFriends } = useApp();
+  const { showToast, refreshFriends } = useApp();
   const { language } = useLanguage();
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [bookingContact, setBookingContact] = useState<Contact | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
     message: string;
@@ -73,6 +76,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
       status: c.status || 'offline',
       connectionStatus: c.connectionStatus || 'NONE',
       friendUserId: c.friendUserId,
+      bookingSlug: c.bookingSlug ?? null,
     }));
   };
 
@@ -363,14 +367,7 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
   });
 
   const handleScheduleWithContact = (contact: Contact) => {
-    openModal('appointment-schedule');
-    showToast(
-      language === 'vi' ? 'Lên lịch hẹn' : 'Schedule Appointment',
-      language === 'vi'
-        ? `Đang mở thiết lập lịch hẹn cho liên hệ ${contact.name}`
-        : `Opening appointment scheduler for ${contact.name}`,
-      'info'
-    );
+    setBookingContact(contact);
   };
 
   const handleCopyEmail = (email: string) => {
@@ -971,6 +968,11 @@ export const ContactsCompanionPanel: React.FC<ContactsCompanionPanelProps> = ({ 
           })
         )}
       </div>
+
+      <BookFriendAppointmentModal
+        contact={bookingContact}
+        onClose={() => setBookingContact(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(confirmState)}

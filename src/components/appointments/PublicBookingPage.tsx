@@ -86,7 +86,11 @@ export const PublicBookingPage: React.FC<{ slug: string }> = ({ slug }) => {
                 {availability?.title || 'Lịch hẹn trực tuyến'}
               </span>
               <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
-                {availability ? `Đặt lịch hẹn với ${availability.hostName}` : 'Đang tải lịch hẹn…'}
+                {availability
+                  ? `Đặt lịch hẹn với ${availability.hostName}`
+                  : error
+                    ? 'Không thể tải trang đặt lịch'
+                    : 'Đang tải lịch hẹn…'}
               </h1>
             </div>
           </div>
